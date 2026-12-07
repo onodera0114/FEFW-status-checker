@@ -34,6 +34,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   onSave,
 }) => {
   const [draft, setDraft] = useState<UnitRecord | null>(null);
+  const [levelInput, setLevelInput] = useState<string>('1');
   const [pendingGains, setPendingGains] = useState<Partial<StatBlock>>({});
 
   useEffect(() => {
@@ -41,11 +42,47 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
       const cloned: UnitRecord = structuredClone(unit);
       cloned.skills = { ...DEFAULT_SKILLS, ...cloned.skills };
       setDraft(cloned);
+      setLevelInput(String(cloned.level));
       setPendingGains({});
     }
   }, [unit]);
 
   if (!draft) return null;
+
+  const commitLevel = (nextLevel: number) => {
+    const clamped = Math.max(1, Math.floor(nextLevel));
+    setLevelInput(String(clamped));
+    const updated: UnitRecord = {
+      ...draft,
+      level: clamped,
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleLevelInputChange = (raw: string) => {
+    setLevelInput(raw);
+    if (raw.trim() === '') return;
+    const parsed = Number(raw);
+    if (!Number.isNaN(parsed)) {
+      const clamped = Math.max(1, Math.floor(parsed));
+      const updated: UnitRecord = {
+        ...draft,
+        level: clamped,
+      };
+      setDraft(updated);
+      onSave(updated);
+    }
+  };
+
+  const handleLevelBlur = () => {
+    const parsed = Number(levelInput);
+    if (levelInput.trim() === '' || Number.isNaN(parsed)) {
+      commitLevel(1);
+    } else {
+      commitLevel(parsed);
+    }
+  };
 
   const toggleGain = (key: StatKey) => {
     setPendingGains((prev) => {
@@ -65,22 +102,24 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
       nextStats[key] += pendingGains[key] ?? 0;
     });
 
+    const nextLevel = draft.level + 1;
     const newLog = {
       id: crypto.randomUUID(),
       fromLevel: draft.level,
-      toLevel: draft.level + 1,
+      toLevel: nextLevel,
       gains: pendingGains,
       createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     };
 
     const updated: UnitRecord = {
       ...draft,
-      level: draft.level + 1,
+      level: nextLevel,
       stats: nextStats,
       levelUpLogs: [newLog, ...draft.levelUpLogs],
     };
 
     setDraft(updated);
+    setLevelInput(String(nextLevel));
     setPendingGains({});
     onSave(updated);
   };
@@ -132,7 +171,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           sx={{ justifyContent: 'space-between', alignItems: 'center' }}
         >
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: "bold" }}>
+            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
               {draft.name}
             </Typography>
             <Typography variant="body2" color="text.secondary">
@@ -147,28 +186,76 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         <Divider sx={{ my: 2 }} />
 
         {/* 基本情報 */}
-        <Stack direction="row" spacing={1.5} sx={{ mb: 3 }}>
-          <TextField
-            label="ユニット名"
-            size="small"
-            fullWidth
-            value={draft.name}
-            onChange={(e) => handleFieldChange('name', e.target.value)}
-          />
-          <TextField
-            label="兵種 (クラス)"
-            size="small"
-            fullWidth
-            value={draft.className}
-            onChange={(e) => handleFieldChange('className', e.target.value)}
-          />
+        <Stack spacing={1.5} sx={{ mb: 3 }}>
+          <Stack direction="row" spacing={1.5}>
+            <TextField
+              label="ユニット名"
+              size="small"
+              fullWidth
+              value={draft.name}
+              onChange={(e) => handleFieldChange('name', e.target.value)}
+            />
+            <TextField
+              label="兵種 (クラス)"
+              size="small"
+              fullWidth
+              value={draft.className}
+              onChange={(e) => handleFieldChange('className', e.target.value)}
+            />
+          </Stack>
+
+          <Stack
+            direction="row"
+            sx={{
+              px: 1.5,
+              py: 1,
+              borderRadius: 1,
+              border: 1,
+              borderColor: 'divider',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+              現在レベル（加入時・直接指定）
+            </Typography>
+            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+              <IconButton
+                size="small"
+                disabled={draft.level <= 1}
+                onClick={() => commitLevel(draft.level - 1)}
+              >
+                <RemoveIcon fontSize="small" />
+              </IconButton>
+              <TextField
+                type="number"
+                size="small"
+                value={levelInput}
+                onChange={(e) => handleLevelInputChange(e.target.value)}
+                onBlur={handleLevelBlur}
+                slotProps={{
+                  htmlInput: {
+                    min: 1,
+                    style: { textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
+                  },
+                }}
+                sx={{ width: 76 }}
+              />
+              <IconButton
+                size="small"
+                onClick={() => commitLevel(draft.level + 1)}
+              >
+                <AddIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+          </Stack>
         </Stack>
 
         {/* レベルアップ記録パネル */}
         <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: 'action.hover' }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
             <TrendingUpIcon color="primary" fontSize="small" />
-            <Typography variant="subtitle2" sx={{ fontWeight: "bold" }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
               レベルアップ記録 (Lv.{draft.level} → {draft.level + 1})
             </Typography>
           </Box>
@@ -206,7 +293,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         </Paper>
 
         {/* 現在ステータス直接調整 */}
-        <Typography variant="subtitle2" sx={{ fontWeight: "bold", mb: 1 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
           現在ステータス微調整（ドーピング・クラスチェンジ時）
         </Typography>
         <Stack spacing={1} sx={{ mb: 3 }}>
@@ -232,7 +319,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                 </IconButton>
                 <Typography
                   variant="body1"
-                  sx={{ fontWeight: "bold", minWidth: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
+                  sx={{ fontWeight: 'bold', minWidth: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
                 >
                   {draft.stats[key]}
                 </Typography>
@@ -245,7 +332,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         </Stack>
 
         {/* 技能ランク入力 */}
-        <Typography variant="subtitle2" sx={{ fontWeight: "bold", mb: 1 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
           技能レベル
         </Typography>
         <Grid container spacing={1} sx={{ mb: 3 }}>
@@ -315,13 +402,13 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         {/* 成長履歴 */}
         {draft.levelUpLogs.length > 0 && (
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: "bold", mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
               レベルアップ履歴
             </Typography>
             <Stack spacing={1}>
               {draft.levelUpLogs.map((log) => (
                 <Paper key={log.id} variant="outlined" sx={{ p: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: "bold" }}>
+                  <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
                     Lv.{log.fromLevel} → Lv.{log.toLevel}
                   </Typography>
                   <Box sx={{ mt: 0.5, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
