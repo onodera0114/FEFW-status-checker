@@ -2,7 +2,9 @@ import AddIcon from '@mui/icons-material/Add';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
+import UploadIcon from '@mui/icons-material/Upload';
 import {
   Alert,
   AppBar,
@@ -39,7 +41,7 @@ import {
   useTheme,
 } from '@mui/material';
 import type React from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
 import type {
@@ -93,6 +95,7 @@ export const StatTrackerApp: React.FC = () => {
     message: '',
     severity: 'success',
   });
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -213,6 +216,97 @@ export const StatTrackerApp: React.FC = () => {
   ) => {
     if (reason === 'clickaway') return;
     setToast((prev) => ({ ...prev, open: false }));
+  };
+
+  const isValidRoutesData = (
+    data: unknown,
+  ): data is Record<RouteId, RouteSaveData> => {
+    if (!data || typeof data !== 'object') return false;
+    const record = data as Record<string, unknown>;
+    const requiredRouteIds: RouteId[] = [
+      'route1',
+      'route2',
+      'route3',
+      'route4',
+    ];
+
+    return requiredRouteIds.every((id) => {
+      const route = record[id] as Partial<RouteSaveData> | undefined;
+      return Boolean(
+        route && typeof route === 'object' && Array.isArray(route.units),
+      );
+    });
+  };
+
+  const handleExportJson = () => {
+    try {
+      const payload = {
+        app: 'fe_banshi_senkou_tracker',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        routesData,
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+
+      const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `fe-banshi-senkou-backup-${dateStamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      showToast('JSONデータをエクスポートしました', 'success');
+    } catch {
+      showToast('エクスポートに失敗しました', 'error');
+    }
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleImportJson = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    // 同じファイルを連続で選び直せるように値をリセット
+    event.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { routesData?: unknown } & Record<
+        string,
+        unknown
+      >;
+
+      // ラッパー形式（{ routesData: ... }）と直接形式（{ route1: ... }）の両方に対応
+      const candidate = parsed.routesData ?? parsed;
+
+      if (!isValidRoutesData(candidate)) {
+        showToast('対応していないJSONデータ形式です', 'error');
+        return;
+      }
+
+      // 既存ルート情報（themeColorなど）を補完しつつマージ
+      const merged: Record<RouteId, RouteSaveData> = {
+        route1: { ...INITIAL_ROUTES.route1, ...candidate.route1 },
+        route2: { ...INITIAL_ROUTES.route2, ...candidate.route2 },
+        route3: { ...INITIAL_ROUTES.route3, ...candidate.route3 },
+        route4: { ...INITIAL_ROUTES.route4, ...candidate.route4 },
+      };
+
+      setRoutesData(merged);
+      setEditingUnitId(null);
+      showToast('JSONデータをインポートしました', 'success');
+    } catch {
+      showToast('JSONファイルの読み込みに失敗しました', 'error');
+    }
   };
 
   return (
@@ -342,14 +436,47 @@ export const StatTrackerApp: React.FC = () => {
               )}
             </Stack>
 
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={handleAddUnit}
-              sx={{ bgcolor: currentRoute.themeColor }}
+            {/* 非表示のファイル選択input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportJson}
+              style={{ display: 'none' }}
+            />
+
+            {/* 右側アクションボタン群 */}
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ flexWrap: 'wrap' }}
+              useFlexGap
             >
-              ユニット追加
-            </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<DownloadIcon />}
+                onClick={handleExportJson}
+              >
+                JSON出力
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<UploadIcon />}
+                onClick={handleImportClick}
+              >
+                JSON読込
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleAddUnit}
+                sx={{ bgcolor: currentRoute.themeColor }}
+              >
+                ユニット追加
+              </Button>
+            </Stack>
           </Stack>
         </Paper>
         {isMobile ? (
