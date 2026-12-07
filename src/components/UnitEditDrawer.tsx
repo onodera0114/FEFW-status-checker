@@ -9,7 +9,6 @@ import {
   Chip,
   Divider,
   Drawer,
-  Fab,
   Grid,
   IconButton,
   Paper,
@@ -21,7 +20,6 @@ import {
 } from '@mui/material';
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { MobileUnitCard } from '@/components/MobileUnitCard';
 import {
   DEFAULT_SKILLS,
   SKILL_RANKS,
