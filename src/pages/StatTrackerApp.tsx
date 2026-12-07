@@ -1,7 +1,12 @@
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
+import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
+import UploadIcon from '@mui/icons-material/Upload';
 import {
+  Alert,
   AppBar,
   Box,
   Button,
@@ -12,8 +17,13 @@ import {
   DialogContentText,
   DialogTitle,
   Fab,
+  FormControl,
   IconButton,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
+  Snackbar,
   Stack,
   Tab,
   Table,
@@ -22,6 +32,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Tabs,
   TextField,
   Toolbar,
@@ -30,18 +41,41 @@ import {
   useTheme,
 } from '@mui/material';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
 import {
+  CHAPTER_OPTIONS,
   DEFAULT_SKILLS,
   INITIAL_ROUTES,
   STAT_LABELS,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
-import type { RouteId, RouteSaveData, UnitRecord } from '@/types/feStats';
+import type {
+  RouteId,
+  RouteSaveData,
+  StatKey,
+  UnitRecord,
+} from '@/types/feStats';
 
 const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
+
+type SortKey = 'default' | 'name' | 'level' | StatKey;
+type SortDirection = 'asc' | 'desc';
+type ToastSeverity = 'success' | 'info' | 'warning' | 'error';
+
+interface ToastState {
+  open: boolean;
+  message: string;
+  severity: ToastSeverity;
+}
+
+const getUnitSortValue = (unit: UnitRecord, key: SortKey): string | number => {
+  if (key === 'name') return unit.name;
+  if (key === 'level') return unit.level;
+  if (key === 'default') return 0;
+  return unit.stats[key];
+};
 
 export const StatTrackerApp: React.FC = () => {
   const [routesData, setRoutesData] = useState<Record<RouteId, RouteSaveData>>(
@@ -55,6 +89,14 @@ export const StatTrackerApp: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>('default');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+  const [toast, setToast] = useState<ToastState>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -86,6 +128,7 @@ export const StatTrackerApp: React.FC = () => {
   };
 
   const handleDeleteUnit = (unitId: string) => {
+    const target = currentRoute.units.find((u) => u.unitId === unitId);
     setRoutesData((prev) => ({
       ...prev,
       [activeRouteId]: {
@@ -97,6 +140,10 @@ export const StatTrackerApp: React.FC = () => {
       setEditingUnitId(null);
     }
     setDeletingUnit(null);
+    showToast(
+      target ? `「${target.name}」を削除しました` : 'ユニットを削除しました',
+      'info',
+    );
   };
 
   const handleAddUnit = () => {
@@ -119,6 +166,7 @@ export const StatTrackerApp: React.FC = () => {
       },
     }));
     setEditingUnitId(newUnit.unitId);
+    showToast(`「${newUnit.name}」を追加しました`, 'success');
   };
 
   const handleChapterChange = (chapter: string) => {
@@ -129,6 +177,137 @@ export const StatTrackerApp: React.FC = () => {
         chapter,
       },
     }));
+  };
+
+  const handleRequestSort = (property: SortKey) => {
+    if (property === 'default') {
+      setSortKey('default');
+      return;
+    }
+    const isAsc = sortKey === property && sortDirection === 'asc';
+    setSortDirection(isAsc ? 'desc' : 'asc');
+    setSortKey(property);
+  };
+
+  const sortedUnits = useMemo(() => {
+    if (sortKey === 'default') return filteredUnits;
+
+    return [...filteredUnits].sort((a, b) => {
+      const valA = getUnitSortValue(a, sortKey);
+      const valB = getUnitSortValue(b, sortKey);
+
+      let comparison = 0;
+      if (typeof valA === 'string' && typeof valB === 'string') {
+        comparison = valA.localeCompare(valB, 'ja');
+      } else {
+        comparison = Number(valA) - Number(valB);
+      }
+
+      return sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }, [filteredUnits, sortKey, sortDirection]);
+
+  const showToast = (message: string, severity: ToastSeverity = 'success') => {
+    setToast({ open: true, message, severity });
+  };
+
+  const handleCloseToast = (
+    _event?: React.SyntheticEvent | Event | null,
+    reason?: string,
+  ) => {
+    if (reason === 'clickaway') return;
+    setToast((prev) => ({ ...prev, open: false }));
+  };
+
+  const isValidRoutesData = (
+    data: unknown,
+  ): data is Record<RouteId, RouteSaveData> => {
+    if (!data || typeof data !== 'object') return false;
+    const record = data as Record<string, unknown>;
+    const requiredRouteIds: RouteId[] = [
+      'route1',
+      'route2',
+      'route3',
+      'route4',
+    ];
+
+    return requiredRouteIds.every((id) => {
+      const route = record[id] as Partial<RouteSaveData> | undefined;
+      return Boolean(
+        route && typeof route === 'object' && Array.isArray(route.units),
+      );
+    });
+  };
+
+  const handleExportJson = () => {
+    try {
+      const payload = {
+        app: 'fe_banshi_senkou_tracker',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        routesData,
+      };
+
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+
+      const dateStamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `fe-banshi-senkou-backup-${dateStamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+
+      showToast('JSONデータをエクスポートしました', 'success');
+    } catch {
+      showToast('エクスポートに失敗しました', 'error');
+    }
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleImportJson = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    // 同じファイルを連続で選び直せるように値をリセット
+    event.target.value = '';
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { routesData?: unknown } & Record<
+        string,
+        unknown
+      >;
+
+      // ラッパー形式（{ routesData: ... }）と直接形式（{ route1: ... }）の両方に対応
+      const candidate = parsed.routesData ?? parsed;
+
+      if (!isValidRoutesData(candidate)) {
+        showToast('対応していないJSONデータ形式です', 'error');
+        return;
+      }
+
+      // 既存ルート情報（themeColorなど）を補完しつつマージ
+      const merged: Record<RouteId, RouteSaveData> = {
+        route1: { ...INITIAL_ROUTES.route1, ...candidate.route1 },
+        route2: { ...INITIAL_ROUTES.route2, ...candidate.route2 },
+        route3: { ...INITIAL_ROUTES.route3, ...candidate.route3 },
+        route4: { ...INITIAL_ROUTES.route4, ...candidate.route4 },
+      };
+
+      setRoutesData(merged);
+      setEditingUnitId(null);
+      showToast('JSONデータをインポートしました', 'success');
+    } catch {
+      showToast('JSONファイルの読み込みに失敗しました', 'error');
+    }
   };
 
   return (
@@ -191,42 +370,137 @@ export const StatTrackerApp: React.FC = () => {
               alignItems: { sm: 'center' },
             }}
           >
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-              <TextField
-                label="現在の章"
-                size="small"
-                value={currentRoute.chapter}
-                onChange={(e) => handleChapterChange(e.target.value)}
-                sx={{ width: 140 }}
-              />
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+              useFlexGap
+            >
+              <FormControl size="small" sx={{ minWidth: 130 }}>
+                <InputLabel id="current-chapter-label">現在の章</InputLabel>
+                <Select
+                  labelId="current-chapter-label"
+                  label="現在の章"
+                  value={currentRoute.chapter}
+                  onChange={(e) => handleChapterChange(e.target.value)}
+                >
+                  {(CHAPTER_OPTIONS.includes(currentRoute.chapter)
+                    ? CHAPTER_OPTIONS
+                    : [currentRoute.chapter, ...CHAPTER_OPTIONS]
+                  ).map((chapter) => (
+                    <MenuItem key={chapter} value={chapter}>
+                      {chapter}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
               <TextField
                 label="ユニット・兵種検索"
                 size="small"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                sx={{ width: { xs: '100%', sm: 180 } }}
               />
+              <FormControl size="small" sx={{ minWidth: 130 }}>
+                <InputLabel id="sort-key-label">並び替え</InputLabel>
+                <Select
+                  labelId="sort-key-label"
+                  label="並び替え"
+                  value={sortKey}
+                  onChange={(e) => {
+                    const nextKey = e.target.value as SortKey;
+                    setSortKey(nextKey);
+                    if (nextKey !== 'default') {
+                      setSortDirection('desc');
+                    }
+                  }}
+                >
+                  <MenuItem value="default">加入順</MenuItem>
+                  <MenuItem value="level">Lv</MenuItem>
+                  <MenuItem value="name">名前</MenuItem>
+                  {STAT_LABELS.map(({ key, label }) => (
+                    <MenuItem key={key} value={key}>
+                      {label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              {sortKey !== 'default' && (
+                <IconButton
+                  size="small"
+                  onClick={() =>
+                    setSortDirection((prev) =>
+                      prev === 'asc' ? 'desc' : 'asc',
+                    )
+                  }
+                  title={
+                    sortDirection === 'asc'
+                      ? '昇順（クリックで降順）'
+                      : '降順（クリックで昇順）'
+                  }
+                >
+                  {sortDirection === 'asc' ? (
+                    <ArrowUpwardIcon fontSize="small" />
+                  ) : (
+                    <ArrowDownwardIcon fontSize="small" />
+                  )}
+                </IconButton>
+              )}
             </Stack>
 
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={handleAddUnit}
-              sx={{ bgcolor: currentRoute.themeColor }}
+            {/* 非表示のファイル選択input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleImportJson}
+              style={{ display: 'none' }}
+            />
+
+            {/* 右側アクションボタン群 */}
+            <Stack
+              direction="row"
+              spacing={1}
+              sx={{ flexWrap: 'wrap' }}
+              useFlexGap
             >
-              ユニット追加
-            </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<DownloadIcon />}
+                onClick={handleExportJson}
+              >
+                JSON出力
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<UploadIcon />}
+                onClick={handleImportClick}
+              >
+                JSON読込
+              </Button>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleAddUnit}
+                sx={{ bgcolor: currentRoute.themeColor }}
+              >
+                ユニット追加
+              </Button>
+            </Stack>
           </Stack>
         </Paper>
         {isMobile ? (
           <Stack spacing={1.5} sx={{ pb: 8 }}>
-            {filteredUnits.length === 0 ? (
+            {sortedUnits.length === 0 ? (
               <Paper sx={{ p: 4, textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
                   ユニットが登録されていません。右下の「＋」から追加しましょう。
                 </Typography>
               </Paper>
             ) : (
-              filteredUnits.map((unit) => (
+              sortedUnits.map((unit) => (
                 <MobileUnitCard
                   key={unit.unitId}
                   unit={unit}
@@ -242,10 +516,24 @@ export const StatTrackerApp: React.FC = () => {
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: 'grey.200' }}>
-                  <TableCell sx={{ fontWeight: 'bold' }}>ユニット</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>
+                    <TableSortLabel
+                      active={sortKey === 'name'}
+                      direction={sortKey === 'name' ? sortDirection : 'asc'}
+                      onClick={() => handleRequestSort('name')}
+                    >
+                      ユニット
+                    </TableSortLabel>
+                  </TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>兵種</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                    Lv
+                    <TableSortLabel
+                      active={sortKey === 'level'}
+                      direction={sortKey === 'level' ? sortDirection : 'desc'}
+                      onClick={() => handleRequestSort('level')}
+                    >
+                      Lv
+                    </TableSortLabel>
                   </TableCell>
                   {STAT_LABELS.map(({ key, label }) => (
                     <TableCell
@@ -253,7 +541,13 @@ export const StatTrackerApp: React.FC = () => {
                       align="right"
                       sx={{ fontWeight: 'bold' }}
                     >
-                      {label}
+                      <TableSortLabel
+                        active={sortKey === key}
+                        direction={sortKey === key ? sortDirection : 'desc'}
+                        onClick={() => handleRequestSort(key)}
+                      >
+                        {label}
+                      </TableSortLabel>
                     </TableCell>
                   ))}
                   <TableCell sx={{ fontWeight: 'bold' }}>技能</TableCell>
@@ -263,7 +557,7 @@ export const StatTrackerApp: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {filteredUnits.length === 0 ? (
+                {sortedUnits.length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={STAT_LABELS.length + 5}
@@ -276,7 +570,7 @@ export const StatTrackerApp: React.FC = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredUnits.map((unit) => (
+                  sortedUnits.map((unit) => (
                     <TableRow
                       key={unit.unitId}
                       hover
@@ -419,6 +713,22 @@ export const StatTrackerApp: React.FC = () => {
           <AddIcon />
         </Fab>
       )}
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={2500}
+        onClose={handleCloseToast}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: 88, sm: 24 } }}
+      >
+        <Alert
+          onClose={handleCloseToast}
+          severity={toast.severity}
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {toast.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
