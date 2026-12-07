@@ -1,0 +1,117 @@
+import type {
+  RouteId,
+  RouteSaveData,
+  SkillRank,
+  StatKey,
+  UnitSkills,
+  WeaponType,
+} from '@/types/feStats';
+
+export const STAT_LABELS: { key: StatKey; label: string }[] = [
+  { key: 'hp', label: 'HP' },
+  { key: 'str', label: '力' },
+  { key: 'mag', label: '魔力' },
+  { key: 'dex', label: '技' },
+  { key: 'spd', label: '速さ' },
+  { key: 'lck', label: '幸運' },
+  { key: 'def', label: '守備' },
+  { key: 'res', label: '魔防' },
+];
+
+export const WEAPON_TYPES: { key: WeaponType; label: string }[] = [
+  { key: 'sword', label: '剣' },
+  { key: 'lance', label: '槍' },
+  { key: 'axe', label: '斧' },
+  { key: 'bow', label: '弓' },
+  { key: 'magic', label: '魔法' },
+  { key: 'faith', label: '杖/信仰' },
+  { key: 'brawl', label: '格闘' },
+];
+
+export const SKILL_RANKS: SkillRank[] = [
+  '-',
+  'E',
+  'E+',
+  'D',
+  'D+',
+  'C',
+  'C+',
+  'B',
+  'B+',
+  'A',
+  'A+',
+  'S',
+];
+
+export const DEFAULT_SKILLS: UnitSkills = {
+  sword: '-',
+  lance: '-',
+  axe: '-',
+  bow: '-',
+  magic: '-',
+  faith: '-',
+  brawl: '-',
+};
+
+export const INITIAL_ROUTES: Record<RouteId, RouteSaveData> = {
+  route1: {
+    routeId: 'route1',
+    routeName: '主人公A ルート',
+    themeColor: '#c62828',
+    chapter: '第5章',
+    units: [
+      {
+        unitId: 'u1',
+        name: '主人公A',
+        className: 'ロード',
+        level: 5,
+        stats: { hp: 23, str: 9, mag: 4, dex: 10, spd: 11, lck: 8, def: 7, res: 5 },
+        skills: { ...DEFAULT_SKILLS, sword: 'C' },
+        levelUpLogs: [],
+        memo: '速さ重視で育成中',
+      },
+      {
+        unitId: 'u2',
+        name: '従者カゲロウ',
+        className: 'ソシアルナイト',
+        level: 4,
+        stats: { hp: 22, str: 8, mag: 2, dex: 8, spd: 8, lck: 6, def: 8, res: 4 },
+        skills: { ...DEFAULT_SKILLS, lance: 'D', sword: 'E' },
+        levelUpLogs: [],
+        memo: '',
+      },
+    ],
+  },
+  route2: {
+    routeId: 'route2',
+    routeName: '主人公B ルート',
+    themeColor: '#1565c0',
+    chapter: '第3章',
+    units: [
+      {
+        unitId: 'u3',
+        name: '主人公B',
+        className: 'ノーブル',
+        level: 3,
+        stats: { hp: 20, str: 6, mag: 9, dex: 9, spd: 8, lck: 7, def: 5, res: 8 },
+        skills: { ...DEFAULT_SKILLS, magic: 'D', faith: 'E' },
+        levelUpLogs: [],
+        memo: '魔法メイン',
+      },
+    ],
+  },
+  route3: {
+    routeId: 'route3',
+    routeName: '主人公C ルート',
+    themeColor: '#2e7d32',
+    chapter: '未開始',
+    units: [],
+  },
+  route4: {
+    routeId: 'route4',
+    routeName: '主人公D ルート',
+    themeColor: '#6a1b9a',
+    chapter: '未開始',
+    units: [],
+  },
+};

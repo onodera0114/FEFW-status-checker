@@ -1,0 +1,269 @@
+import React, { useState, useEffect } from 'react';
+import {
+  AppBar,
+  Toolbar,
+  Typography,
+  Container,
+  Tabs,
+  Tab,
+  Box,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Button,
+  Stack,
+  TextField,
+  Chip,
+  IconButton,
+} from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
+import EditIcon from '@mui/icons-material/Edit';
+import { DEFAULT_SKILLS, INITIAL_ROUTES, STAT_LABELS, WEAPON_TYPES } from '../data/initialRoutes';
+import type { RouteId, RouteSaveData, UnitRecord } from '@/types/feStats';
+import { UnitEditDrawer } from '@/components/UnitEditDrawer';
+
+const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
+
+export const StatTrackerApp: React.FC = () => {
+  const [routesData, setRoutesData] = useState<Record<RouteId, RouteSaveData>>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? JSON.parse(saved) : INITIAL_ROUTES;
+  });
+
+  const [activeRouteId, setActiveRouteId] = useState<RouteId>('route1');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(routesData));
+  }, [routesData]);
+
+  const currentRoute = routesData[activeRouteId];
+
+  const filteredUnits = currentRoute.units.filter(
+    (u) =>
+      u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      u.className.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const editingUnit =
+    currentRoute.units.find((u) => u.unitId === editingUnitId) ?? null;
+
+  const handleSaveUnit = (updatedUnit: UnitRecord) => {
+    setRoutesData((prev) => ({
+      ...prev,
+      [activeRouteId]: {
+        ...prev[activeRouteId],
+        units: prev[activeRouteId].units.map((u) =>
+          u.unitId === updatedUnit.unitId ? updatedUnit : u
+        ),
+      },
+    }));
+  };
+
+  const handleAddUnit = () => {
+    const newUnit: UnitRecord = {
+      unitId: crypto.randomUUID(),
+      name: `新規ユニット ${currentRoute.units.length + 1}`,
+      className: '未設定',
+      level: 1,
+      stats: { hp: 20, str: 5, mag: 5, dex: 5, spd: 5, lck: 5, def: 5, res: 5 },
+      skills: { ...DEFAULT_SKILLS },
+      levelUpLogs: [],
+      memo: '',
+    };
+
+    setRoutesData((prev) => ({
+      ...prev,
+      [activeRouteId]: {
+        ...prev[activeRouteId],
+        units: [...prev[activeRouteId].units, newUnit],
+      },
+    }));
+    setEditingUnitId(newUnit.unitId);
+  };
+
+  const handleChapterChange = (chapter: string) => {
+    setRoutesData((prev) => ({
+      ...prev,
+      [activeRouteId]: {
+        ...prev[activeRouteId],
+        chapter,
+      },
+    }));
+  };
+
+  return (
+    <Box sx={{ minHeight: '100vh', bgcolor: 'grey.100' }}>
+      {/* 上部バー */}
+      <AppBar position="static" sx={{ bgcolor: currentRoute.themeColor }}>
+        <Toolbar>
+          <Typography variant="h6" sx={{ fontWeight: "bold", flexGrow: 1 }}>
+            FE万紫千紅 ステータス記録帳
+          </Typography>
+          <Chip
+            label={`進行度: ${currentRoute.chapter}`}
+            sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 'bold' }}
+          />
+        </Toolbar>
+
+        {/* 4主人公（ルート）切り替えタブ */}
+        <Tabs
+          value={activeRouteId}
+          onChange={(_, val: RouteId) => setActiveRouteId(val)}
+          textColor="inherit"
+          indicatorColor="secondary"
+          variant="scrollable"
+          scrollButtons="auto"
+          sx={{ bgcolor: 'rgba(0,0,0,0.15)' }}
+        >
+          {(Object.keys(routesData) as RouteId[]).map((rId) => (
+            <Tab
+              key={rId}
+              value={rId}
+              label={`${routesData[rId].routeName} (${routesData[rId].units.length})`}
+            />
+          ))}
+        </Tabs>
+      </AppBar>
+
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        {/* コントロールバー */}
+        <Paper sx={{ p: 2, mb: 2 }}>
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={2}
+            sx={{
+              justifyContent: 'space-between',
+              alignItems: { sm: 'center' },
+            }}
+          >
+            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+              <TextField
+                label="現在の章"
+                size="small"
+                value={currentRoute.chapter}
+                onChange={(e) => handleChapterChange(e.target.value)}
+                sx={{ width: 140 }}
+              />
+              <TextField
+                label="ユニット・兵種検索"
+                size="small"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </Stack>
+
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleAddUnit}
+              sx={{ bgcolor: currentRoute.themeColor }}
+            >
+              ユニット追加
+            </Button>
+          </Stack>
+        </Paper>
+
+        {/* ステータス一覧テーブル */}
+        <TableContainer component={Paper}>
+          <Table size="small">
+            <TableHead>
+              <TableRow sx={{ bgcolor: 'grey.200' }}>
+                <TableCell sx={{ fontWeight: 'bold' }}>ユニット</TableCell>
+                <TableCell sx={{ fontWeight: 'bold' }}>兵種</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 'bold' }}>
+                  Lv
+                </TableCell>
+                {STAT_LABELS.map(({ key, label }) => (
+                  <TableCell key={key} align="right" sx={{ fontWeight: 'bold' }}>
+                    {label}
+                  </TableCell>
+                ))}
+                <TableCell sx={{ fontWeight: 'bold' }}>技能</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>
+                  操作
+                </TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {filteredUnits.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={STAT_LABELS.length + 5} align="center" sx={{ py: 4 }}>
+                    <Typography color="text.secondary">
+                      ユニットが登録されていません。「ユニット追加」から記録を始めましょう。
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredUnits.map((unit) => (
+                  <TableRow
+                    key={unit.unitId}
+                    hover
+                    onClick={() => setEditingUnitId(unit.unitId)}
+                    sx={{ cursor: 'pointer' }}
+                  >
+                    <TableCell sx={{ fontWeight: 'bold' }}>{unit.name}</TableCell>
+                    <TableCell>{unit.className}</TableCell>
+                    <TableCell
+                      align="right"
+                      sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 'bold' }}
+                    >
+                      {unit.level}
+                    </TableCell>
+                    {STAT_LABELS.map(({ key }) => (
+                      <TableCell
+                        key={key}
+                        align="right"
+                        sx={{ fontVariantNumeric: 'tabular-nums' }}
+                      >
+                        {unit.stats[key]}
+                      </TableCell>
+                    ))}
+                    <TableCell>
+                      <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                        {WEAPON_TYPES.filter(
+                          ({ key }) => unit.skills?.[key] && unit.skills[key] !== '-'
+                        ).map(({ key, label }) => {
+                          const rank = unit.skills[key];
+                          const isHighRank = rank.startsWith('A') || rank === 'S';
+                          return (
+                            <Chip
+                              key={key}
+                              label={`${label}:${rank}`}
+                              size="small"
+                              color={isHighRank ? 'secondary' : 'default'}
+                              variant={isHighRank ? 'filled' : 'outlined'}
+                              sx={{ height: 22, fontSize: '0.75rem' }}
+                            />
+                          );
+                        })}
+                      </Stack>
+                    </TableCell>
+                    <TableCell align="center">
+                      <IconButton size="small" color="primary">
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Container>
+
+      {/* 右側編集Drawer */}
+      <UnitEditDrawer
+        unit={editingUnit}
+        open={Boolean(editingUnit)}
+        onClose={() => setEditingUnitId(null)}
+        onSave={handleSaveUnit}
+      />
+    </Box>
+  );
+};
