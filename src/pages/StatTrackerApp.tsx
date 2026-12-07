@@ -1,5 +1,7 @@
 import AddIcon from '@mui/icons-material/Add';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import EditIcon from '@mui/icons-material/Edit';
 import {
   AppBar,
@@ -12,8 +14,12 @@ import {
   DialogContentText,
   DialogTitle,
   Fab,
+  FormControl,
   IconButton,
+  InputLabel,
+  MenuItem,
   Paper,
+  Select,
   Stack,
   Tab,
   Table,
@@ -22,6 +28,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Tabs,
   TextField,
   Toolbar,
@@ -30,18 +37,33 @@ import {
   useTheme,
 } from '@mui/material';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
+import type {
+  RouteId,
+  RouteSaveData,
+  StatKey,
+  UnitRecord,
+} from '@/types/feStats';
 import {
   DEFAULT_SKILLS,
   INITIAL_ROUTES,
   STAT_LABELS,
   WEAPON_TYPES,
-} from '@/data/initialRoutes';
-import type { RouteId, RouteSaveData, UnitRecord } from '@/types/feStats';
+} from '../data/initialRoutes';
 
 const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
+
+type SortKey = 'default' | 'name' | 'level' | StatKey;
+type SortDirection = 'asc' | 'desc';
+
+const getUnitSortValue = (unit: UnitRecord, key: SortKey): string | number => {
+  if (key === 'name') return unit.name;
+  if (key === 'level') return unit.level;
+  if (key === 'default') return 0;
+  return unit.stats[key];
+};
 
 export const StatTrackerApp: React.FC = () => {
   const [routesData, setRoutesData] = useState<Record<RouteId, RouteSaveData>>(
@@ -55,6 +77,8 @@ export const StatTrackerApp: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
+  const [sortKey, setSortKey] = useState<SortKey>('default');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -131,6 +155,34 @@ export const StatTrackerApp: React.FC = () => {
     }));
   };
 
+  const handleRequestSort = (property: SortKey) => {
+    if (property === 'default') {
+      setSortKey('default');
+      return;
+    }
+    const isAsc = sortKey === property && sortDirection === 'asc';
+    setSortDirection(isAsc ? 'desc' : 'asc');
+    setSortKey(property);
+  };
+
+  const sortedUnits = useMemo(() => {
+    if (sortKey === 'default') return filteredUnits;
+
+    return [...filteredUnits].sort((a, b) => {
+      const valA = getUnitSortValue(a, sortKey);
+      const valB = getUnitSortValue(b, sortKey);
+
+      let comparison = 0;
+      if (typeof valA === 'string' && typeof valB === 'string') {
+        comparison = valA.localeCompare(valB, 'ja');
+      } else {
+        comparison = Number(valA) - Number(valB);
+      }
+
+      return sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }, [filteredUnits, sortKey, sortDirection]);
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'grey.100' }}>
       {/* 上部バー */}
@@ -191,20 +243,71 @@ export const StatTrackerApp: React.FC = () => {
               alignItems: { sm: 'center' },
             }}
           >
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+            <Stack
+              direction="row"
+              spacing={1.5}
+              sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+              useFlexGap
+            >
               <TextField
                 label="現在の章"
                 size="small"
                 value={currentRoute.chapter}
                 onChange={(e) => handleChapterChange(e.target.value)}
-                sx={{ width: 140 }}
+                sx={{ width: 120 }}
               />
               <TextField
                 label="ユニット・兵種検索"
                 size="small"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                sx={{ width: { xs: '100%', sm: 180 } }}
               />
+              <FormControl size="small" sx={{ minWidth: 130 }}>
+                <InputLabel id="sort-key-label">並び替え</InputLabel>
+                <Select
+                  labelId="sort-key-label"
+                  label="並び替え"
+                  value={sortKey}
+                  onChange={(e) => {
+                    const nextKey = e.target.value as SortKey;
+                    setSortKey(nextKey);
+                    if (nextKey !== 'default') {
+                      setSortDirection('desc');
+                    }
+                  }}
+                >
+                  <MenuItem value="default">加入順</MenuItem>
+                  <MenuItem value="level">Lv</MenuItem>
+                  <MenuItem value="name">名前</MenuItem>
+                  {STAT_LABELS.map(({ key, label }) => (
+                    <MenuItem key={key} value={key}>
+                      {label}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              {sortKey !== 'default' && (
+                <IconButton
+                  size="small"
+                  onClick={() =>
+                    setSortDirection((prev) =>
+                      prev === 'asc' ? 'desc' : 'asc',
+                    )
+                  }
+                  title={
+                    sortDirection === 'asc'
+                      ? '昇順（クリックで降順）'
+                      : '降順（クリックで昇順）'
+                  }
+                >
+                  {sortDirection === 'asc' ? (
+                    <ArrowUpwardIcon fontSize="small" />
+                  ) : (
+                    <ArrowDownwardIcon fontSize="small" />
+                  )}
+                </IconButton>
+              )}
             </Stack>
 
             <Button
@@ -219,14 +322,14 @@ export const StatTrackerApp: React.FC = () => {
         </Paper>
         {isMobile ? (
           <Stack spacing={1.5} sx={{ pb: 8 }}>
-            {filteredUnits.length === 0 ? (
+            {sortedUnits.length === 0 ? (
               <Paper sx={{ p: 4, textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
                   ユニットが登録されていません。右下の「＋」から追加しましょう。
                 </Typography>
               </Paper>
             ) : (
-              filteredUnits.map((unit) => (
+              sortedUnits.map((unit) => (
                 <MobileUnitCard
                   key={unit.unitId}
                   unit={unit}
@@ -242,10 +345,24 @@ export const StatTrackerApp: React.FC = () => {
             <Table size="small">
               <TableHead>
                 <TableRow sx={{ bgcolor: 'grey.200' }}>
-                  <TableCell sx={{ fontWeight: 'bold' }}>ユニット</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>
+                    <TableSortLabel
+                      active={sortKey === 'name'}
+                      direction={sortKey === 'name' ? sortDirection : 'asc'}
+                      onClick={() => handleRequestSort('name')}
+                    >
+                      ユニット
+                    </TableSortLabel>
+                  </TableCell>
                   <TableCell sx={{ fontWeight: 'bold' }}>兵種</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                    Lv
+                    <TableSortLabel
+                      active={sortKey === 'level'}
+                      direction={sortKey === 'level' ? sortDirection : 'desc'}
+                      onClick={() => handleRequestSort('level')}
+                    >
+                      Lv
+                    </TableSortLabel>
                   </TableCell>
                   {STAT_LABELS.map(({ key, label }) => (
                     <TableCell
@@ -253,7 +370,13 @@ export const StatTrackerApp: React.FC = () => {
                       align="right"
                       sx={{ fontWeight: 'bold' }}
                     >
-                      {label}
+                      <TableSortLabel
+                        active={sortKey === key}
+                        direction={sortKey === key ? sortDirection : 'desc'}
+                        onClick={() => handleRequestSort(key)}
+                      >
+                        {label}
+                      </TableSortLabel>
                     </TableCell>
                   ))}
                   <TableCell sx={{ fontWeight: 'bold' }}>技能</TableCell>
@@ -263,7 +386,7 @@ export const StatTrackerApp: React.FC = () => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {filteredUnits.length === 0 ? (
+                {sortedUnits.length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={STAT_LABELS.length + 5}
@@ -276,7 +399,7 @@ export const StatTrackerApp: React.FC = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredUnits.map((unit) => (
+                  sortedUnits.map((unit) => (
                     <TableRow
                       key={unit.unitId}
                       hover
