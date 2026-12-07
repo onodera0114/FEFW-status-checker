@@ -19,10 +19,16 @@ import {
   TextField,
   Chip,
   IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import EditIcon from '@mui/icons-material/Edit';
-import { DEFAULT_SKILLS, INITIAL_ROUTES, STAT_LABELS, WEAPON_TYPES } from '../data/initialRoutes';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import { DEFAULT_SKILLS, INITIAL_ROUTES, STAT_LABELS, WEAPON_TYPES } from '@/data/initialRoutes';
 import type { RouteId, RouteSaveData, UnitRecord } from '@/types/feStats';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
 
@@ -37,6 +43,7 @@ export const StatTrackerApp: React.FC = () => {
   const [activeRouteId, setActiveRouteId] = useState<RouteId>('route1');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
+  const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(routesData));
@@ -63,6 +70,20 @@ export const StatTrackerApp: React.FC = () => {
         ),
       },
     }));
+  };
+
+  const handleDeleteUnit = (unitId: string) => {
+    setRoutesData((prev) => ({
+      ...prev,
+      [activeRouteId]: {
+        ...prev[activeRouteId],
+        units: prev[activeRouteId].units.filter((u) => u.unitId !== unitId),
+      },
+    }));
+    if (editingUnitId === unitId) {
+      setEditingUnitId(null);
+    }
+    setDeletingUnit(null);
   };
 
   const handleAddUnit = () => {
@@ -102,7 +123,7 @@ export const StatTrackerApp: React.FC = () => {
       {/* 上部バー */}
       <AppBar position="static" sx={{ bgcolor: currentRoute.themeColor }}>
         <Toolbar>
-          <Typography variant="h6" sx={{ fontWeight: "bold", flexGrow: 1 }}>
+          <Typography variant="h6" sx={{ fontWeight: 'bold', flexGrow: 1 }}>
             FE万紫千紅 ステータス記録帳
           </Typography>
           <Chip
@@ -244,10 +265,25 @@ export const StatTrackerApp: React.FC = () => {
                         })}
                       </Stack>
                     </TableCell>
-                    <TableCell align="center">
-                      <IconButton size="small" color="primary">
-                        <EditIcon fontSize="small" />
-                      </IconButton>
+                    <TableCell align="center" onClick={(e) => e.stopPropagation()}>
+                      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'center' }}>
+                        <IconButton
+                          size="small"
+                          color="primary"
+                          onClick={() => setEditingUnitId(unit.unitId)}
+                          title="編集"
+                        >
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => setDeletingUnit(unit)}
+                          title="削除"
+                        >
+                          <DeleteOutlineIcon fontSize="small" />
+                        </IconButton>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 ))
@@ -263,7 +299,32 @@ export const StatTrackerApp: React.FC = () => {
         open={Boolean(editingUnit)}
         onClose={() => setEditingUnitId(null)}
         onSave={handleSaveUnit}
+        onDelete={(unitToDelete) => setDeletingUnit(unitToDelete)}
       />
+
+      {/* 削除確認ダイアログ */}
+      <Dialog
+        open={Boolean(deletingUnit)}
+        onClose={() => setDeletingUnit(null)}
+      >
+        <DialogTitle>ユニットの削除</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            「{deletingUnit?.name}」をこのルート（{currentRoute.routeName}）から削除しますか？
+            記録したステータスやレベルアップ履歴も削除されます。
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDeletingUnit(null)}>キャンセル</Button>
+          <Button
+            color="error"
+            variant="contained"
+            onClick={() => deletingUnit && handleDeleteUnit(deletingUnit.unitId)}
+          >
+            削除する
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };
