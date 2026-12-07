@@ -25,6 +25,7 @@ interface UnitEditDrawerProps {
   open: boolean;
   onClose: () => void;
   onSave: (updated: UnitRecord) => void;
+  onDelete?: (unit: UnitRecord) => void;
 }
 
 export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
@@ -32,6 +33,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   open,
   onClose,
   onSave,
+  onDelete
 }) => {
   const [draft, setDraft] = useState<UnitRecord | null>(null);
   const [levelInput, setLevelInput] = useState<string>('1');
@@ -435,6 +437,19 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           </Box>
         )}
       </Box>
+      {onDelete && (
+      <>
+        <Divider sx={{ my: 3 }} />
+        <Button
+          fullWidth
+          variant="outlined"
+          color="error"
+          onClick={() => onDelete(draft)}
+        >
+          このユニットを削除
+        </Button>
+      </>
+    )}
     </Drawer>
   );
 };
