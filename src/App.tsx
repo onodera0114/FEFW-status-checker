@@ -1,5 +1,10 @@
-import React from 'react';
-import { CssBaseline, GlobalStyles, ThemeProvider, createTheme } from '@mui/material';
+import {
+  CssBaseline,
+  createTheme,
+  GlobalStyles,
+  ThemeProvider,
+} from '@mui/material';
+import type React from 'react';
 import { StatTrackerApp } from '@/pages/StatTrackerApp';
 
 const theme = createTheme({
