@@ -1,6 +1,14 @@
 export type RouteId = 'route1' | 'route2' | 'route3' | 'route4';
 
-export type StatKey = 'hp' | 'str' | 'mag' | 'dex' | 'spd' | 'lck' | 'def' | 'res';
+export type StatKey =
+  | 'hp'
+  | 'str'
+  | 'mag'
+  | 'dex'
+  | 'spd'
+  | 'lck'
+  | 'def'
+  | 'res';
 
 export type StatBlock = Record<StatKey, number>;
 
