@@ -4,6 +4,7 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import EditIcon from '@mui/icons-material/Edit';
 import {
+  Alert,
   AppBar,
   Box,
   Button,
@@ -20,6 +21,7 @@ import {
   MenuItem,
   Paper,
   Select,
+  Snackbar,
   Stack,
   Tab,
   Table,
@@ -57,6 +59,13 @@ const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
 
 type SortKey = 'default' | 'name' | 'level' | StatKey;
 type SortDirection = 'asc' | 'desc';
+type ToastSeverity = 'success' | 'info' | 'warning' | 'error';
+
+interface ToastState {
+  open: boolean;
+  message: string;
+  severity: ToastSeverity;
+}
 
 const getUnitSortValue = (unit: UnitRecord, key: SortKey): string | number => {
   if (key === 'name') return unit.name;
@@ -79,6 +88,11 @@ export const StatTrackerApp: React.FC = () => {
   const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
   const [sortKey, setSortKey] = useState<SortKey>('default');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+  const [toast, setToast] = useState<ToastState>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
@@ -110,6 +124,7 @@ export const StatTrackerApp: React.FC = () => {
   };
 
   const handleDeleteUnit = (unitId: string) => {
+    const target = currentRoute.units.find((u) => u.unitId === unitId);
     setRoutesData((prev) => ({
       ...prev,
       [activeRouteId]: {
@@ -121,6 +136,10 @@ export const StatTrackerApp: React.FC = () => {
       setEditingUnitId(null);
     }
     setDeletingUnit(null);
+    showToast(
+      target ? `「${target.name}」を削除しました` : 'ユニットを削除しました',
+      'info',
+    );
   };
 
   const handleAddUnit = () => {
@@ -143,6 +162,7 @@ export const StatTrackerApp: React.FC = () => {
       },
     }));
     setEditingUnitId(newUnit.unitId);
+    showToast(`「${newUnit.name}」を追加しました`, 'success');
   };
 
   const handleChapterChange = (chapter: string) => {
@@ -182,6 +202,18 @@ export const StatTrackerApp: React.FC = () => {
       return sortDirection === 'asc' ? comparison : -comparison;
     });
   }, [filteredUnits, sortKey, sortDirection]);
+
+  const showToast = (message: string, severity: ToastSeverity = 'success') => {
+    setToast({ open: true, message, severity });
+  };
+
+  const handleCloseToast = (
+    _event?: React.SyntheticEvent | Event | null,
+    reason?: string,
+  ) => {
+    if (reason === 'clickaway') return;
+    setToast((prev) => ({ ...prev, open: false }));
+  };
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'grey.100' }}>
@@ -542,6 +574,22 @@ export const StatTrackerApp: React.FC = () => {
           <AddIcon />
         </Fab>
       )}
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={2500}
+        onClose={handleCloseToast}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: 88, sm: 24 } }}
+      >
+        <Alert
+          onClose={handleCloseToast}
+          severity={toast.severity}
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          {toast.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
