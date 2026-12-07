@@ -44,18 +44,19 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
+import {
+  CHAPTER_OPTIONS,
+  DEFAULT_SKILLS,
+  INITIAL_ROUTES,
+  STAT_LABELS,
+  WEAPON_TYPES,
+} from '@/data/initialRoutes';
 import type {
   RouteId,
   RouteSaveData,
   StatKey,
   UnitRecord,
 } from '@/types/feStats';
-import {
-  DEFAULT_SKILLS,
-  INITIAL_ROUTES,
-  STAT_LABELS,
-  WEAPON_TYPES,
-} from '../data/initialRoutes';
 
 const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
 
@@ -375,13 +376,24 @@ export const StatTrackerApp: React.FC = () => {
               sx={{ alignItems: 'center', flexWrap: 'wrap' }}
               useFlexGap
             >
-              <TextField
-                label="現在の章"
-                size="small"
-                value={currentRoute.chapter}
-                onChange={(e) => handleChapterChange(e.target.value)}
-                sx={{ width: 120 }}
-              />
+              <FormControl size="small" sx={{ minWidth: 130 }}>
+                <InputLabel id="current-chapter-label">現在の章</InputLabel>
+                <Select
+                  labelId="current-chapter-label"
+                  label="現在の章"
+                  value={currentRoute.chapter}
+                  onChange={(e) => handleChapterChange(e.target.value)}
+                >
+                  {(CHAPTER_OPTIONS.includes(currentRoute.chapter)
+                    ? CHAPTER_OPTIONS
+                    : [currentRoute.chapter, ...CHAPTER_OPTIONS]
+                  ).map((chapter) => (
+                    <MenuItem key={chapter} value={chapter}>
+                      {chapter}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
               <TextField
                 label="ユニット・兵種検索"
                 size="small"

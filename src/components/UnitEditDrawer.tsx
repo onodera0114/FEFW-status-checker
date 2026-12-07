@@ -4,6 +4,7 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import RemoveIcon from '@mui/icons-material/Remove';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import {
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -21,9 +22,11 @@ import {
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import {
+  CLASS_NAME_OPTIONS,
   DEFAULT_SKILLS,
   SKILL_RANKS,
   STAT_LABELS,
+  UNIT_NAME_OPTIONS,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
 import type {
@@ -240,19 +243,42 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         {/* 基本情報 */}
         <Stack spacing={1.5} sx={{ mb: 3 }}>
           <Stack direction="row" spacing={1.5}>
-            <TextField
-              label="ユニット名"
-              size="small"
+            <Autocomplete
+              freeSolo
               fullWidth
+              size="small"
+              options={UNIT_NAME_OPTIONS}
               value={draft.name}
-              onChange={(e) => handleFieldChange('name', e.target.value)}
+              onChange={(_, newValue) => {
+                if (typeof newValue === 'string') {
+                  handleFieldChange('name', newValue);
+                }
+              }}
+              onInputChange={(_, newInputValue) => {
+                handleFieldChange('name', newInputValue);
+              }}
+              renderInput={(params) => (
+                <TextField {...params} label="ユニット名" />
+              )}
             />
-            <TextField
-              label="兵種 (クラス)"
-              size="small"
+
+            <Autocomplete
+              freeSolo
               fullWidth
+              size="small"
+              options={CLASS_NAME_OPTIONS}
               value={draft.className}
-              onChange={(e) => handleFieldChange('className', e.target.value)}
+              onChange={(_, newValue) => {
+                if (typeof newValue === 'string') {
+                  handleFieldChange('className', newValue);
+                }
+              }}
+              onInputChange={(_, newInputValue) => {
+                handleFieldChange('className', newInputValue);
+              }}
+              renderInput={(params) => (
+                <TextField {...params} label="兵種 (クラス)" />
+              )}
             />
           </Stack>
 
