@@ -3,6 +3,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import RemoveIcon from '@mui/icons-material/Remove';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import UndoIcon from '@mui/icons-material/Undo';
 import {
   Autocomplete,
   Box,
@@ -186,6 +187,31 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   ) => {
     const updated = { ...draft, [field]: value };
     setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleUndoLastLevelUp = () => {
+    if (draft.levelUpLogs.length === 0) return;
+
+    const [latestLog, ...remainingLogs] = draft.levelUpLogs;
+    const revertedStats = { ...draft.stats };
+
+    (Object.keys(latestLog.gains) as StatKey[]).forEach((key) => {
+      const gain = latestLog.gains[key] ?? 0;
+      revertedStats[key] = Math.max(0, revertedStats[key] - gain);
+    });
+
+    const revertedLevel = Math.max(1, latestLog.fromLevel);
+
+    const updated: UnitRecord = {
+      ...draft,
+      level: revertedLevel,
+      stats: revertedStats,
+      levelUpLogs: remainingLogs,
+    };
+
+    setDraft(updated);
+    setLevelInput(String(revertedLevel));
     onSave(updated);
   };
 
@@ -375,6 +401,21 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           >
             Lv.{draft.level + 1} へレベルアップ確定
           </Button>
+
+          {draft.levelUpLogs.length > 0 && (
+            <Button
+              fullWidth
+              size="small"
+              variant="text"
+              color="warning"
+              startIcon={<UndoIcon fontSize="small" />}
+              onClick={handleUndoLastLevelUp}
+              sx={{ mt: 1 }}
+            >
+              直前のLvアップを取り消す (Lv.{draft.levelUpLogs[0].toLevel} →{' '}
+              {draft.levelUpLogs[0].fromLevel})
+            </Button>
+          )}
         </Paper>
 
         {/* 現在ステータス直接調整 */}

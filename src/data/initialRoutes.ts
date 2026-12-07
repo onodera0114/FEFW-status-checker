@@ -97,10 +97,10 @@ export const CLASS_NAME_OPTIONS: string[] = [
 ];
 
 export const INITIAL_ROUTES: Record<RouteId, RouteSaveData> = {
-  route1: {
-    routeId: 'route1',
-    routeName: '主人公A ルート',
-    themeColor: '#c62828',
+  'Cai Route': {
+    routeId: 'Cai Route',
+    routeName: 'カイ編',
+    themeColor: '#4670D4',
     chapter: '第5章',
     units: [
       {
@@ -143,10 +143,10 @@ export const INITIAL_ROUTES: Record<RouteId, RouteSaveData> = {
       },
     ],
   },
-  route2: {
-    routeId: 'route2',
-    routeName: '主人公B ルート',
-    themeColor: '#1565c0',
+  'Dietrich Route': {
+    routeId: 'Dietrich Route',
+    routeName: 'ディートリヒ編',
+    themeColor: '#444243',
     chapter: '第3章',
     units: [
       {
@@ -170,17 +170,17 @@ export const INITIAL_ROUTES: Record<RouteId, RouteSaveData> = {
       },
     ],
   },
-  route3: {
-    routeId: 'route3',
-    routeName: '主人公C ルート',
-    themeColor: '#2e7d32',
+  'Theodora Route': {
+    routeId: 'Theodora Route',
+    routeName: 'セオドラ編',
+    themeColor: '#9C8501',
     chapter: '未開始',
     units: [],
   },
-  route4: {
-    routeId: 'route4',
-    routeName: '主人公D ルート',
-    themeColor: '#6a1b9a',
+  'Leda Route': {
+    routeId: 'Leda Route',
+    routeName: 'レダ編',
+    themeColor: '#C02F66',
     chapter: '未開始',
     units: [],
   },
