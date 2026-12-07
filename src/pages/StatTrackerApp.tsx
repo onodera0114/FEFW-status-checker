@@ -85,7 +85,7 @@ export const StatTrackerApp: React.FC = () => {
     },
   );
 
-  const [activeRouteId, setActiveRouteId] = useState<RouteId>('route1');
+  const [activeRouteId, setActiveRouteId] = useState<RouteId>('Cai Route');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
@@ -225,10 +225,10 @@ export const StatTrackerApp: React.FC = () => {
     if (!data || typeof data !== 'object') return false;
     const record = data as Record<string, unknown>;
     const requiredRouteIds: RouteId[] = [
-      'route1',
-      'route2',
-      'route3',
-      'route4',
+      'Cai Route',
+      'Dietrich Route',
+      'Theodora Route',
+      'Leda Route',
     ];
 
     return requiredRouteIds.every((id) => {
@@ -296,10 +296,10 @@ export const StatTrackerApp: React.FC = () => {
 
       // 既存ルート情報（themeColorなど）を補完しつつマージ
       const merged: Record<RouteId, RouteSaveData> = {
-        route1: { ...INITIAL_ROUTES.route1, ...candidate.route1 },
-        route2: { ...INITIAL_ROUTES.route2, ...candidate.route2 },
-        route3: { ...INITIAL_ROUTES.route3, ...candidate.route3 },
-        route4: { ...INITIAL_ROUTES.route4, ...candidate.route4 },
+        'Cai Route': { ...INITIAL_ROUTES['Cai Route'], ...candidate['Cai Route'] },
+        'Dietrich Route': { ...INITIAL_ROUTES['Dietrich Route'], ...candidate['Dietrich Route'] },
+        'Theodora Route': { ...INITIAL_ROUTES['Theodora Route'], ...candidate['Theodora Route'] },
+        'Leda Route': { ...INITIAL_ROUTES['Leda Route'], ...candidate['Leda Route'] },
       };
 
       setRoutesData(merged);
