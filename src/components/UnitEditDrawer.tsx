@@ -1,24 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Drawer,
-  Box,
-  Typography,
-  IconButton,
-  Divider,
-  TextField,
-  Button,
-  Stack,
-  Chip,
-  Grid,
-  Paper,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
+import CloseIcon from '@mui/icons-material/Close';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import RemoveIcon from '@mui/icons-material/Remove';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import { DEFAULT_SKILLS, SKILL_RANKS, STAT_LABELS, WEAPON_TYPES } from '@/data/initialRoutes';
-import type { SkillRank, StatBlock, StatKey, UnitRecord, WeaponType } from '@/types/feStats';
+import {
+  Box,
+  Button,
+  Chip,
+  Divider,
+  Drawer,
+  Fab,
+  Grid,
+  IconButton,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import { MobileUnitCard } from '@/components/MobileUnitCard';
+import {
+  DEFAULT_SKILLS,
+  SKILL_RANKS,
+  STAT_LABELS,
+  WEAPON_TYPES,
+} from '@/data/initialRoutes';
+import type {
+  SkillRank,
+  StatBlock,
+  StatKey,
+  UnitRecord,
+  WeaponType,
+} from '@/types/feStats';
 
 interface UnitEditDrawerProps {
   unit: UnitRecord | null;
@@ -33,11 +49,13 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   open,
   onClose,
   onSave,
-  onDelete
+  onDelete,
 }) => {
   const [draft, setDraft] = useState<UnitRecord | null>(null);
   const [levelInput, setLevelInput] = useState<string>('1');
   const [pendingGains, setPendingGains] = useState<Partial<StatBlock>>({});
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   useEffect(() => {
     if (unit) {
@@ -110,7 +128,10 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
       fromLevel: draft.level,
       toLevel: nextLevel,
       gains: pendingGains,
-      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      createdAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
     };
 
     const updated: UnitRecord = {
@@ -158,15 +179,46 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
     }
   };
 
-  const handleFieldChange = (field: 'name' | 'className' | 'memo', value: string) => {
+  const handleFieldChange = (
+    field: 'name' | 'className' | 'memo',
+    value: string,
+  ) => {
     const updated = { ...draft, [field]: value };
     setDraft(updated);
     onSave(updated);
   };
 
   return (
-    <Drawer anchor="right" open={open} onClose={onClose}>
-      <Box sx={{ width: { xs: 340, sm: 420 }, p: 3 }}>
+    <Drawer
+      anchor={isMobile ? 'bottom' : 'right'}
+      open={open}
+      onClose={onClose}
+      slotProps={{
+        paper: {
+          sx: isMobile
+            ? {
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                maxHeight: '88vh',
+              }
+            : undefined,
+        },
+      }}
+    >
+      <Box sx={{ width: isMobile ? '100%' : 420, p: isMobile ? 2 : 3 }}>
+        {/* モバイル用ドラッグハンドル風インジケーター */}
+        {isMobile && (
+          <Box
+            sx={{
+              width: 40,
+              height: 4,
+              bgcolor: 'grey.300',
+              borderRadius: 2,
+              mx: 'auto',
+              mb: 1.5,
+            }}
+          />
+        )}
         {/* ヘッダー */}
         <Stack
           direction="row"
@@ -238,7 +290,10 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                 slotProps={{
                   htmlInput: {
                     min: 1,
-                    style: { textAlign: 'center', fontVariantNumeric: 'tabular-nums' },
+                    style: {
+                      textAlign: 'center',
+                      fontVariantNumeric: 'tabular-nums',
+                    },
                   },
                 }}
                 sx={{ width: 76 }}
@@ -261,7 +316,11 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
               レベルアップ記録 (Lv.{draft.level} → {draft.level + 1})
             </Typography>
           </Box>
-          <Typography variant="caption" color="text.secondary" sx={{ mb: 1.5, display: 'block' }}>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ mb: 1.5, display: 'block' }}
+          >
             上昇したステータスをタップして確定
           </Typography>
 
@@ -298,40 +357,63 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
           現在ステータス微調整（ドーピング・クラスチェンジ時）
         </Typography>
-        <Stack spacing={1} sx={{ mb: 3 }}>
+        <Grid container spacing={1} sx={{ mb: 3 }}>
           {STAT_LABELS.map(({ key, label }) => (
-            <Stack
-              key={key}
-              direction="row"
-              sx={{
-                px: 1,
-                py: 0.5,
-                borderRadius: 1,
-                bgcolor: 'background.default',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Typography variant="body2" sx={{ width: 60 }}>
-                {label}
-              </Typography>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <IconButton size="small" onClick={() => handleDirectStatChange(key, -1)}>
-                  <RemoveIcon fontSize="small" />
-                </IconButton>
+            <Grid size={{ xs: 6 }} key={key}>
+              <Stack
+                direction="row"
+                sx={{
+                  px: 1,
+                  py: 0.5,
+                  borderRadius: 1,
+                  border: 1,
+                  borderColor: 'divider',
+                  bgcolor: 'background.default',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
                 <Typography
-                  variant="body1"
-                  sx={{ fontWeight: 'bold', minWidth: 28, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}
+                  variant="body2"
+                  sx={{ fontWeight: 'bold', minWidth: 34 }}
                 >
-                  {draft.stats[key]}
+                  {label}
                 </Typography>
-                <IconButton size="small" onClick={() => handleDirectStatChange(key, 1)}>
-                  <AddIcon fontSize="small" />
-                </IconButton>
+                <Stack
+                  direction="row"
+                  spacing={0.25}
+                  sx={{ alignItems: 'center' }}
+                >
+                  <IconButton
+                    size="small"
+                    onClick={() => handleDirectStatChange(key, -1)}
+                    sx={{ p: 0.25 }}
+                  >
+                    <RemoveIcon fontSize="inherit" />
+                  </IconButton>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 'bold',
+                      minWidth: 24,
+                      textAlign: 'center',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {draft.stats[key]}
+                  </Typography>
+                  <IconButton
+                    size="small"
+                    onClick={() => handleDirectStatChange(key, 1)}
+                    sx={{ p: 0.25 }}
+                  >
+                    <AddIcon fontSize="inherit" />
+                  </IconButton>
+                </Stack>
               </Stack>
-            </Stack>
+            </Grid>
           ))}
-        </Stack>
+        </Grid>
 
         {/* 技能ランク入力 */}
         <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
@@ -351,19 +433,30 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    bgcolor: isActive ? 'background.paper' : 'action.disabledBackground',
+                    bgcolor: isActive
+                      ? 'background.paper'
+                      : 'action.disabledBackground',
                   }}
                 >
-                  <Typography variant="body2" sx={{ fontWeight: isActive ? 'bold' : 'normal' }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ fontWeight: isActive ? 'bold' : 'normal' }}
+                  >
                     {label}
                   </Typography>
 
-                  <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+                  <Stack
+                    direction="row"
+                    spacing={0.5}
+                    sx={{ alignItems: 'center' }}
+                  >
                     <TextField
                       select
                       size="small"
                       value={currentRank}
-                      onChange={(e) => handleSkillChange(key, e.target.value as SkillRank)}
+                      onChange={(e) =>
+                        handleSkillChange(key, e.target.value as SkillRank)
+                      }
                       slotProps={{ select: { native: true } }}
                       sx={{ width: 64 }}
                     >
@@ -413,12 +506,20 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                   <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
                     Lv.{log.fromLevel} → Lv.{log.toLevel}
                   </Typography>
-                  <Box sx={{ mt: 0.5, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  <Box
+                    sx={{
+                      mt: 0.5,
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 0.5,
+                    }}
+                  >
                     {Object.entries(log.gains).length === 0 ? (
                       <Chip label="無音 (0ピン)" size="small" />
                     ) : (
                       Object.entries(log.gains).map(([k, v]) => {
-                        const label = STAT_LABELS.find((s) => s.key === k)?.label ?? k;
+                        const label =
+                          STAT_LABELS.find((s) => s.key === k)?.label ?? k;
                         return (
                           <Chip
                             key={k}
@@ -438,18 +539,18 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         )}
       </Box>
       {onDelete && (
-      <>
-        <Divider sx={{ my: 3 }} />
-        <Button
-          fullWidth
-          variant="outlined"
-          color="error"
-          onClick={() => onDelete(draft)}
-        >
-          このユニットを削除
-        </Button>
-      </>
-    )}
+        <>
+          <Divider sx={{ my: 3 }} />
+          <Button
+            fullWidth
+            variant="outlined"
+            color="error"
+            onClick={() => onDelete(draft)}
+          >
+            このユニットを削除
+          </Button>
+        </>
+      )}
     </Drawer>
   );
 };

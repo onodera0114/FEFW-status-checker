@@ -1,49 +1,63 @@
-import React, { useState, useEffect } from 'react';
+import AddIcon from '@mui/icons-material/Add';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import EditIcon from '@mui/icons-material/Edit';
 import {
   AppBar,
-  Toolbar,
-  Typography,
-  Container,
-  Tabs,
-  Tab,
   Box,
+  Button,
+  Chip,
+  Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Fab,
+  IconButton,
   Paper,
+  Stack,
+  Tab,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  Button,
-  Stack,
+  Tabs,
   TextField,
-  Chip,
-  IconButton,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
+  Toolbar,
+  Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
-import AddIcon from '@mui/icons-material/Add';
-import EditIcon from '@mui/icons-material/Edit';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
-import { DEFAULT_SKILLS, INITIAL_ROUTES, STAT_LABELS, WEAPON_TYPES } from '@/data/initialRoutes';
-import type { RouteId, RouteSaveData, UnitRecord } from '@/types/feStats';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
+import {
+  DEFAULT_SKILLS,
+  INITIAL_ROUTES,
+  STAT_LABELS,
+  WEAPON_TYPES,
+} from '@/data/initialRoutes';
+import type { RouteId, RouteSaveData, UnitRecord } from '@/types/feStats';
 
 const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
 
 export const StatTrackerApp: React.FC = () => {
-  const [routesData, setRoutesData] = useState<Record<RouteId, RouteSaveData>>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? JSON.parse(saved) : INITIAL_ROUTES;
-  });
+  const [routesData, setRoutesData] = useState<Record<RouteId, RouteSaveData>>(
+    () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : INITIAL_ROUTES;
+    },
+  );
 
   const [activeRouteId, setActiveRouteId] = useState<RouteId>('route1');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(routesData));
@@ -54,7 +68,7 @@ export const StatTrackerApp: React.FC = () => {
   const filteredUnits = currentRoute.units.filter(
     (u) =>
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      u.className.toLowerCase().includes(searchQuery.toLowerCase())
+      u.className.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const editingUnit =
@@ -66,7 +80,7 @@ export const StatTrackerApp: React.FC = () => {
       [activeRouteId]: {
         ...prev[activeRouteId],
         units: prev[activeRouteId].units.map((u) =>
-          u.unitId === updatedUnit.unitId ? updatedUnit : u
+          u.unitId === updatedUnit.unitId ? updatedUnit : u,
         ),
       },
     }));
@@ -122,13 +136,27 @@ export const StatTrackerApp: React.FC = () => {
     <Box sx={{ minHeight: '100vh', bgcolor: 'grey.100' }}>
       {/* 上部バー */}
       <AppBar position="static" sx={{ bgcolor: currentRoute.themeColor }}>
-        <Toolbar>
-          <Typography variant="h6" sx={{ fontWeight: 'bold', flexGrow: 1 }}>
-            FE万紫千紅 ステータス記録帳
+        <Toolbar variant={isMobile ? 'dense' : 'regular'} sx={{ gap: 1 }}>
+          <Typography
+            variant={isMobile ? 'subtitle1' : 'h6'}
+            noWrap
+            sx={{ fontWeight: 'bold', flexGrow: 1 }}
+          >
+            {isMobile ? 'FE万紫千紅 記録帳' : 'FE万紫千紅 ステータス記録帳'}
           </Typography>
           <Chip
-            label={`進行度: ${currentRoute.chapter}`}
-            sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 'bold' }}
+            label={
+              isMobile
+                ? currentRoute.chapter
+                : `進行度: ${currentRoute.chapter}`
+            }
+            size={isMobile ? 'small' : 'medium'}
+            sx={{
+              bgcolor: 'rgba(255,255,255,0.2)',
+              color: 'white',
+              fontWeight: 'bold',
+              maxWidth: isMobile ? 120 : 'none',
+            }}
           />
         </Toolbar>
 
@@ -140,13 +168,14 @@ export const StatTrackerApp: React.FC = () => {
           indicatorColor="secondary"
           variant="scrollable"
           scrollButtons="auto"
-          sx={{ bgcolor: 'rgba(0,0,0,0.15)' }}
+          sx={{ bgcolor: 'rgba(0,0,0,0.15)', minHeight: isMobile ? 40 : 48 }}
         >
           {(Object.keys(routesData) as RouteId[]).map((rId) => (
             <Tab
               key={rId}
               value={rId}
               label={`${routesData[rId].routeName} (${routesData[rId].units.length})`}
+              sx={{ minHeight: isMobile ? 40 : 48, py: isMobile ? 0.5 : 1 }}
             />
           ))}
         </Tabs>
@@ -189,108 +218,155 @@ export const StatTrackerApp: React.FC = () => {
             </Button>
           </Stack>
         </Paper>
-
-        {/* ステータス一覧テーブル */}
-        <TableContainer component={Paper}>
-          <Table size="small">
-            <TableHead>
-              <TableRow sx={{ bgcolor: 'grey.200' }}>
-                <TableCell sx={{ fontWeight: 'bold' }}>ユニット</TableCell>
-                <TableCell sx={{ fontWeight: 'bold' }}>兵種</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                  Lv
-                </TableCell>
-                {STAT_LABELS.map(({ key, label }) => (
-                  <TableCell key={key} align="right" sx={{ fontWeight: 'bold' }}>
-                    {label}
+        {isMobile ? (
+          <Stack spacing={1.5} sx={{ pb: 8 }}>
+            {filteredUnits.length === 0 ? (
+              <Paper sx={{ p: 4, textAlign: 'center' }}>
+                <Typography variant="body2" color="text.secondary">
+                  ユニットが登録されていません。右下の「＋」から追加しましょう。
+                </Typography>
+              </Paper>
+            ) : (
+              filteredUnits.map((unit) => (
+                <MobileUnitCard
+                  key={unit.unitId}
+                  unit={unit}
+                  themeColor={currentRoute.themeColor}
+                  onEdit={(id) => setEditingUnitId(id)}
+                  onDelete={(u) => setDeletingUnit(u)}
+                />
+              ))
+            )}
+          </Stack>
+        ) : (
+          <TableContainer component={Paper}>
+            <Table size="small">
+              <TableHead>
+                <TableRow sx={{ bgcolor: 'grey.200' }}>
+                  <TableCell sx={{ fontWeight: 'bold' }}>ユニット</TableCell>
+                  <TableCell sx={{ fontWeight: 'bold' }}>兵種</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>
+                    Lv
                   </TableCell>
-                ))}
-                <TableCell sx={{ fontWeight: 'bold' }}>技能</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>
-                  操作
-                </TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredUnits.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={STAT_LABELS.length + 5} align="center" sx={{ py: 4 }}>
-                    <Typography color="text.secondary">
-                      ユニットが登録されていません。「ユニット追加」から記録を始めましょう。
-                    </Typography>
+                  {STAT_LABELS.map(({ key, label }) => (
+                    <TableCell
+                      key={key}
+                      align="right"
+                      sx={{ fontWeight: 'bold' }}
+                    >
+                      {label}
+                    </TableCell>
+                  ))}
+                  <TableCell sx={{ fontWeight: 'bold' }}>技能</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 'bold' }}>
+                    操作
                   </TableCell>
                 </TableRow>
-              ) : (
-                filteredUnits.map((unit) => (
-                  <TableRow
-                    key={unit.unitId}
-                    hover
-                    onClick={() => setEditingUnitId(unit.unitId)}
-                    sx={{ cursor: 'pointer' }}
-                  >
-                    <TableCell sx={{ fontWeight: 'bold' }}>{unit.name}</TableCell>
-                    <TableCell>{unit.className}</TableCell>
+              </TableHead>
+              <TableBody>
+                {filteredUnits.length === 0 ? (
+                  <TableRow>
                     <TableCell
-                      align="right"
-                      sx={{ fontVariantNumeric: 'tabular-nums', fontWeight: 'bold' }}
+                      colSpan={STAT_LABELS.length + 5}
+                      align="center"
+                      sx={{ py: 4 }}
                     >
-                      {unit.level}
-                    </TableCell>
-                    {STAT_LABELS.map(({ key }) => (
-                      <TableCell
-                        key={key}
-                        align="right"
-                        sx={{ fontVariantNumeric: 'tabular-nums' }}
-                      >
-                        {unit.stats[key]}
-                      </TableCell>
-                    ))}
-                    <TableCell>
-                      <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                        {WEAPON_TYPES.filter(
-                          ({ key }) => unit.skills?.[key] && unit.skills[key] !== '-'
-                        ).map(({ key, label }) => {
-                          const rank = unit.skills[key];
-                          const isHighRank = rank.startsWith('A') || rank === 'S';
-                          return (
-                            <Chip
-                              key={key}
-                              label={`${label}:${rank}`}
-                              size="small"
-                              color={isHighRank ? 'secondary' : 'default'}
-                              variant={isHighRank ? 'filled' : 'outlined'}
-                              sx={{ height: 22, fontSize: '0.75rem' }}
-                            />
-                          );
-                        })}
-                      </Stack>
-                    </TableCell>
-                    <TableCell align="center" onClick={(e) => e.stopPropagation()}>
-                      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'center' }}>
-                        <IconButton
-                          size="small"
-                          color="primary"
-                          onClick={() => setEditingUnitId(unit.unitId)}
-                          title="編集"
-                        >
-                          <EditIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          color="error"
-                          onClick={() => setDeletingUnit(unit)}
-                          title="削除"
-                        >
-                          <DeleteOutlineIcon fontSize="small" />
-                        </IconButton>
-                      </Stack>
+                      <Typography color="text.secondary">
+                        ユニットが登録されていません。「ユニット追加」から記録を始めましょう。
+                      </Typography>
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                ) : (
+                  filteredUnits.map((unit) => (
+                    <TableRow
+                      key={unit.unitId}
+                      hover
+                      onClick={() => setEditingUnitId(unit.unitId)}
+                      sx={{ cursor: 'pointer' }}
+                    >
+                      <TableCell sx={{ fontWeight: 'bold' }}>
+                        {unit.name}
+                      </TableCell>
+                      <TableCell>{unit.className}</TableCell>
+                      <TableCell
+                        align="right"
+                        sx={{
+                          fontVariantNumeric: 'tabular-nums',
+                          fontWeight: 'bold',
+                        }}
+                      >
+                        {unit.level}
+                      </TableCell>
+                      {STAT_LABELS.map(({ key }) => (
+                        <TableCell
+                          key={key}
+                          align="right"
+                          sx={{ fontVariantNumeric: 'tabular-nums' }}
+                        >
+                          {unit.stats[key]}
+                        </TableCell>
+                      ))}
+                      <TableCell>
+                        <Stack
+                          direction="row"
+                          spacing={0.5}
+                          useFlexGap
+                          sx={{ flexWrap: 'wrap' }}
+                        >
+                          {WEAPON_TYPES.filter(
+                            ({ key }) =>
+                              unit.skills?.[key] && unit.skills[key] !== '-',
+                          ).map(({ key, label }) => {
+                            const rank = unit.skills[key];
+                            const isHighRank =
+                              rank.startsWith('A') || rank === 'S';
+                            return (
+                              <Chip
+                                key={key}
+                                label={`${label}:${rank}`}
+                                size="small"
+                                color={isHighRank ? 'secondary' : 'default'}
+                                variant={isHighRank ? 'filled' : 'outlined'}
+                                sx={{ height: 22, fontSize: '0.75rem' }}
+                              />
+                            );
+                          })}
+                        </Stack>
+                      </TableCell>
+                      <TableCell
+                        align="center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Stack
+                          direction="row"
+                          spacing={0.5}
+                          sx={{ justifyContent: 'center' }}
+                        >
+                          <IconButton
+                            size="small"
+                            color="primary"
+                            onClick={() => setEditingUnitId(unit.unitId)}
+                            title="編集"
+                          >
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => setDeletingUnit(unit)}
+                            title="削除"
+                          >
+                            <DeleteOutlineIcon fontSize="small" />
+                          </IconButton>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
       </Container>
 
       {/* 右側編集Drawer */}
@@ -310,7 +386,8 @@ export const StatTrackerApp: React.FC = () => {
         <DialogTitle>ユニットの削除</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            「{deletingUnit?.name}」をこのルート（{currentRoute.routeName}）から削除しますか？
+            「{deletingUnit?.name}」をこのルート（{currentRoute.routeName}
+            ）から削除しますか？
             記録したステータスやレベルアップ履歴も削除されます。
           </DialogContentText>
         </DialogContent>
@@ -319,12 +396,30 @@ export const StatTrackerApp: React.FC = () => {
           <Button
             color="error"
             variant="contained"
-            onClick={() => deletingUnit && handleDeleteUnit(deletingUnit.unitId)}
+            onClick={() =>
+              deletingUnit && handleDeleteUnit(deletingUnit.unitId)
+            }
           >
             削除する
           </Button>
         </DialogActions>
       </Dialog>
+      {isMobile && (
+        <Fab
+          color="primary"
+          aria-label="ユニット追加"
+          onClick={handleAddUnit}
+          sx={{
+            position: 'fixed',
+            bottom: 20,
+            right: 20,
+            bgcolor: currentRoute.themeColor,
+            '&:hover': { bgcolor: currentRoute.themeColor },
+          }}
+        >
+          <AddIcon />
+        </Fab>
+      )}
     </Box>
   );
 };
