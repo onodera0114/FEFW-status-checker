@@ -181,7 +181,7 @@ export const StatTrackerApp: React.FC = () => {
         </Tabs>
       </AppBar>
 
-      <Container maxWidth="lg" sx={{ py: 3 }}>
+      <Box sx={{ width: '100%', py: 2, px: 0 }}>
         {/* コントロールバー */}
         <Paper sx={{ p: 2, mb: 2 }}>
           <Stack
@@ -367,7 +367,7 @@ export const StatTrackerApp: React.FC = () => {
             </Table>
           </TableContainer>
         )}
-      </Container>
+      </Box>
 
       {/* 右側編集Drawer */}
       <UnitEditDrawer
