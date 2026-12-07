@@ -1,0 +1,556 @@
+import AddIcon from '@mui/icons-material/Add';
+import CloseIcon from '@mui/icons-material/Close';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import RemoveIcon from '@mui/icons-material/Remove';
+import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import {
+  Box,
+  Button,
+  Chip,
+  Divider,
+  Drawer,
+  Fab,
+  Grid,
+  IconButton,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+  useMediaQuery,
+  useTheme,
+} from '@mui/material';
+import type React from 'react';
+import { useEffect, useState } from 'react';
+import { MobileUnitCard } from '@/components/MobileUnitCard';
+import {
+  DEFAULT_SKILLS,
+  SKILL_RANKS,
+  STAT_LABELS,
+  WEAPON_TYPES,
+} from '@/data/initialRoutes';
+import type {
+  SkillRank,
+  StatBlock,
+  StatKey,
+  UnitRecord,
+  WeaponType,
+} from '@/types/feStats';
+
+interface UnitEditDrawerProps {
+  unit: UnitRecord | null;
+  open: boolean;
+  onClose: () => void;
+  onSave: (updated: UnitRecord) => void;
+  onDelete?: (unit: UnitRecord) => void;
+}
+
+export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
+  unit,
+  open,
+  onClose,
+  onSave,
+  onDelete,
+}) => {
+  const [draft, setDraft] = useState<UnitRecord | null>(null);
+  const [levelInput, setLevelInput] = useState<string>('1');
+  const [pendingGains, setPendingGains] = useState<Partial<StatBlock>>({});
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  useEffect(() => {
+    if (unit) {
+      const cloned: UnitRecord = structuredClone(unit);
+      cloned.skills = { ...DEFAULT_SKILLS, ...cloned.skills };
+      setDraft(cloned);
+      setLevelInput(String(cloned.level));
+      setPendingGains({});
+    }
+  }, [unit]);
+
+  if (!draft) return null;
+
+  const commitLevel = (nextLevel: number) => {
+    const clamped = Math.max(1, Math.floor(nextLevel));
+    setLevelInput(String(clamped));
+    const updated: UnitRecord = {
+      ...draft,
+      level: clamped,
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleLevelInputChange = (raw: string) => {
+    setLevelInput(raw);
+    if (raw.trim() === '') return;
+    const parsed = Number(raw);
+    if (!Number.isNaN(parsed)) {
+      const clamped = Math.max(1, Math.floor(parsed));
+      const updated: UnitRecord = {
+        ...draft,
+        level: clamped,
+      };
+      setDraft(updated);
+      onSave(updated);
+    }
+  };
+
+  const handleLevelBlur = () => {
+    const parsed = Number(levelInput);
+    if (levelInput.trim() === '' || Number.isNaN(parsed)) {
+      commitLevel(1);
+    } else {
+      commitLevel(parsed);
+    }
+  };
+
+  const toggleGain = (key: StatKey) => {
+    setPendingGains((prev) => {
+      const next = { ...prev };
+      if (next[key]) {
+        delete next[key];
+      } else {
+        next[key] = 1;
+      }
+      return next;
+    });
+  };
+
+  const applyLevelUp = () => {
+    const nextStats = { ...draft.stats };
+    (Object.keys(pendingGains) as StatKey[]).forEach((key) => {
+      nextStats[key] += pendingGains[key] ?? 0;
+    });
+
+    const nextLevel = draft.level + 1;
+    const newLog = {
+      id: crypto.randomUUID(),
+      fromLevel: draft.level,
+      toLevel: nextLevel,
+      gains: pendingGains,
+      createdAt: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    };
+
+    const updated: UnitRecord = {
+      ...draft,
+      level: nextLevel,
+      stats: nextStats,
+      levelUpLogs: [newLog, ...draft.levelUpLogs],
+    };
+
+    setDraft(updated);
+    setLevelInput(String(nextLevel));
+    setPendingGains({});
+    onSave(updated);
+  };
+
+  const handleDirectStatChange = (key: StatKey, delta: number) => {
+    const updated: UnitRecord = {
+      ...draft,
+      stats: {
+        ...draft.stats,
+        [key]: Math.max(0, draft.stats[key] + delta),
+      },
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleSkillChange = (weapon: WeaponType, rank: SkillRank) => {
+    const updated: UnitRecord = {
+      ...draft,
+      skills: {
+        ...draft.skills,
+        [weapon]: rank,
+      },
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleSkillStepUp = (weapon: WeaponType) => {
+    const currentRank = draft.skills[weapon] ?? '-';
+    const currentIdx = SKILL_RANKS.indexOf(currentRank);
+    if (currentIdx >= 0 && currentIdx < SKILL_RANKS.length - 1) {
+      handleSkillChange(weapon, SKILL_RANKS[currentIdx + 1]);
+    }
+  };
+
+  const handleFieldChange = (
+    field: 'name' | 'className' | 'memo',
+    value: string,
+  ) => {
+    const updated = { ...draft, [field]: value };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  return (
+    <Drawer
+      anchor={isMobile ? 'bottom' : 'right'}
+      open={open}
+      onClose={onClose}
+      slotProps={{
+        paper: {
+          sx: isMobile
+            ? {
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                maxHeight: '88vh',
+              }
+            : undefined,
+        },
+      }}
+    >
+      <Box sx={{ width: isMobile ? '100%' : 420, p: isMobile ? 2 : 3 }}>
+        {/* モバイル用ドラッグハンドル風インジケーター */}
+        {isMobile && (
+          <Box
+            sx={{
+              width: 40,
+              height: 4,
+              bgcolor: 'grey.300',
+              borderRadius: 2,
+              mx: 'auto',
+              mb: 1.5,
+            }}
+          />
+        )}
+        {/* ヘッダー */}
+        <Stack
+          direction="row"
+          sx={{ justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+              {draft.name}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Lv.{draft.level} / {draft.className}
+            </Typography>
+          </Box>
+          <IconButton onClick={onClose}>
+            <CloseIcon />
+          </IconButton>
+        </Stack>
+
+        <Divider sx={{ my: 2 }} />
+
+        {/* 基本情報 */}
+        <Stack spacing={1.5} sx={{ mb: 3 }}>
+          <Stack direction="row" spacing={1.5}>
+            <TextField
+              label="ユニット名"
+              size="small"
+              fullWidth
+              value={draft.name}
+              onChange={(e) => handleFieldChange('name', e.target.value)}
+            />
+            <TextField
+              label="兵種 (クラス)"
+              size="small"
+              fullWidth
+              value={draft.className}
+              onChange={(e) => handleFieldChange('className', e.target.value)}
+            />
+          </Stack>
+
+          <Stack
+            direction="row"
+            sx={{
+              px: 1.5,
+              py: 1,
+              borderRadius: 1,
+              border: 1,
+              borderColor: 'divider',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+              現在レベル（加入時・直接指定）
+            </Typography>
+            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+              <IconButton
+                size="small"
+                disabled={draft.level <= 1}
+                onClick={() => commitLevel(draft.level - 1)}
+              >
+                <RemoveIcon fontSize="small" />
+              </IconButton>
+              <TextField
+                type="number"
+                size="small"
+                value={levelInput}
+                onChange={(e) => handleLevelInputChange(e.target.value)}
+                onBlur={handleLevelBlur}
+                slotProps={{
+                  htmlInput: {
+                    min: 1,
+                    style: {
+                      textAlign: 'center',
+                      fontVariantNumeric: 'tabular-nums',
+                    },
+                  },
+                }}
+                sx={{ width: 76 }}
+              />
+              <IconButton
+                size="small"
+                onClick={() => commitLevel(draft.level + 1)}
+              >
+                <AddIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+          </Stack>
+        </Stack>
+
+        {/* レベルアップ記録パネル */}
+        <Paper variant="outlined" sx={{ p: 2, mb: 3, bgcolor: 'action.hover' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+            <TrendingUpIcon color="primary" fontSize="small" />
+            <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+              レベルアップ記録 (Lv.{draft.level} → {draft.level + 1})
+            </Typography>
+          </Box>
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ mb: 1.5, display: 'block' }}
+          >
+            上昇したステータスをタップして確定
+          </Typography>
+
+          <Grid container spacing={1} sx={{ mb: 2 }}>
+            {STAT_LABELS.map(({ key, label }) => {
+              const selected = Boolean(pendingGains[key]);
+              return (
+                <Grid size={{ xs: 3 }} key={key}>
+                  <Button
+                    fullWidth
+                    size="small"
+                    variant={selected ? 'contained' : 'outlined'}
+                    onClick={() => toggleGain(key)}
+                    sx={{ py: 0.5, fontSize: '0.75rem' }}
+                  >
+                    {label} {selected ? '+1' : ''}
+                  </Button>
+                </Grid>
+              );
+            })}
+          </Grid>
+
+          <Button
+            fullWidth
+            variant="contained"
+            color="primary"
+            onClick={applyLevelUp}
+          >
+            Lv.{draft.level + 1} へレベルアップ確定
+          </Button>
+        </Paper>
+
+        {/* 現在ステータス直接調整 */}
+        <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
+          現在ステータス微調整（ドーピング・クラスチェンジ時）
+        </Typography>
+        <Grid container spacing={1} sx={{ mb: 3 }}>
+          {STAT_LABELS.map(({ key, label }) => (
+            <Grid size={{ xs: 6 }} key={key}>
+              <Stack
+                direction="row"
+                sx={{
+                  px: 1,
+                  py: 0.5,
+                  borderRadius: 1,
+                  border: 1,
+                  borderColor: 'divider',
+                  bgcolor: 'background.default',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <Typography
+                  variant="body2"
+                  sx={{ fontWeight: 'bold', minWidth: 34 }}
+                >
+                  {label}
+                </Typography>
+                <Stack
+                  direction="row"
+                  spacing={0.25}
+                  sx={{ alignItems: 'center' }}
+                >
+                  <IconButton
+                    size="small"
+                    onClick={() => handleDirectStatChange(key, -1)}
+                    sx={{ p: 0.25 }}
+                  >
+                    <RemoveIcon fontSize="inherit" />
+                  </IconButton>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontWeight: 'bold',
+                      minWidth: 24,
+                      textAlign: 'center',
+                      fontVariantNumeric: 'tabular-nums',
+                    }}
+                  >
+                    {draft.stats[key]}
+                  </Typography>
+                  <IconButton
+                    size="small"
+                    onClick={() => handleDirectStatChange(key, 1)}
+                    sx={{ p: 0.25 }}
+                  >
+                    <AddIcon fontSize="inherit" />
+                  </IconButton>
+                </Stack>
+              </Stack>
+            </Grid>
+          ))}
+        </Grid>
+
+        {/* 技能ランク入力 */}
+        <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
+          技能レベル
+        </Typography>
+        <Grid container spacing={1} sx={{ mb: 3 }}>
+          {WEAPON_TYPES.map(({ key, label }) => {
+            const currentRank = draft.skills?.[key] ?? '-';
+            const isActive = currentRank !== '-';
+
+            return (
+              <Grid size={{ xs: 6 }} key={key}>
+                <Paper
+                  variant="outlined"
+                  sx={{
+                    p: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    bgcolor: isActive
+                      ? 'background.paper'
+                      : 'action.disabledBackground',
+                  }}
+                >
+                  <Typography
+                    variant="body2"
+                    sx={{ fontWeight: isActive ? 'bold' : 'normal' }}
+                  >
+                    {label}
+                  </Typography>
+
+                  <Stack
+                    direction="row"
+                    spacing={0.5}
+                    sx={{ alignItems: 'center' }}
+                  >
+                    <TextField
+                      select
+                      size="small"
+                      value={currentRank}
+                      onChange={(e) =>
+                        handleSkillChange(key, e.target.value as SkillRank)
+                      }
+                      slotProps={{ select: { native: true } }}
+                      sx={{ width: 64 }}
+                    >
+                      {SKILL_RANKS.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </TextField>
+
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      disabled={currentRank === 'S'}
+                      onClick={() => handleSkillStepUp(key)}
+                      title="ランクを1つ上げる"
+                    >
+                      <KeyboardArrowUpIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
+                </Paper>
+              </Grid>
+            );
+          })}
+        </Grid>
+
+        {/* 育成メモ */}
+        <TextField
+          label="育成方針・スキルメモ"
+          multiline
+          rows={2}
+          fullWidth
+          value={draft.memo}
+          onChange={(e) => handleFieldChange('memo', e.target.value)}
+          sx={{ mb: 3 }}
+        />
+
+        {/* 成長履歴 */}
+        {draft.levelUpLogs.length > 0 && (
+          <Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
+              レベルアップ履歴
+            </Typography>
+            <Stack spacing={1}>
+              {draft.levelUpLogs.map((log) => (
+                <Paper key={log.id} variant="outlined" sx={{ p: 1 }}>
+                  <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
+                    Lv.{log.fromLevel} → Lv.{log.toLevel}
+                  </Typography>
+                  <Box
+                    sx={{
+                      mt: 0.5,
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: 0.5,
+                    }}
+                  >
+                    {Object.entries(log.gains).length === 0 ? (
+                      <Chip label="無音 (0ピン)" size="small" />
+                    ) : (
+                      Object.entries(log.gains).map(([k, v]) => {
+                        const label =
+                          STAT_LABELS.find((s) => s.key === k)?.label ?? k;
+                        return (
+                          <Chip
+                            key={k}
+                            label={`${label}+${v}`}
+                            size="small"
+                            color="success"
+                            variant="outlined"
+                          />
+                        );
+                      })
+                    )}
+                  </Box>
+                </Paper>
+              ))}
+            </Stack>
+          </Box>
+        )}
+      </Box>
+      {onDelete && (
+        <>
+          <Divider sx={{ my: 3 }} />
+          <Button
+            fullWidth
+            variant="outlined"
+            color="error"
+            onClick={() => onDelete(draft)}
+          >
+            このユニットを削除
+          </Button>
+        </>
+      )}
+    </Drawer>
+  );
+};
