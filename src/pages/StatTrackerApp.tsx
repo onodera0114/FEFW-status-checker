@@ -75,10 +75,11 @@ const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
       : record;
 
   const routeIds: RouteId[] = [
-    'Cai Route',
-    'Dietrich Route',
-    'Theodora Route',
-    'Leda Route',
+    'Cai Path',
+    'Dietrich Path',
+    'Theodora Path',
+    'Leda Path',
+    'Door of Destiny Path',
   ];
   const result = {} as Record<RouteId, RouteSaveData>;
 
@@ -103,11 +104,12 @@ const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
               hp: u.stats?.hp ?? 20,
               str: u.stats?.str ?? 5,
               mag: u.stats?.mag ?? 5,
-              dex: u.stats?.dex ?? 5,
               spd: u.stats?.spd ?? 5,
-              lck: u.stats?.lck ?? 5,
+              dex: u.stats?.dex ?? 5,
               def: u.stats?.def ?? 5,
               res: u.stats?.res ?? 5,
+              lck: u.stats?.lck ?? 5,
+              cha: u.stats?.cha ?? 5,
             },
             skills: {
               ...DEFAULT_SKILLS,
@@ -175,7 +177,7 @@ export const StatTrackerApp: React.FC = () => {
     () => loadRoutesData(),
   );
 
-  const [activeRouteId, setActiveRouteId] = useState<RouteId>('Cai Route');
+  const [activeRouteId, setActiveRouteId] = useState<RouteId>('Cai Path');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
@@ -271,7 +273,17 @@ export const StatTrackerApp: React.FC = () => {
       name: `新規ユニット ${currentRoute.units.length + 1}`,
       className: '未設定',
       level: 1,
-      stats: { hp: 20, str: 5, mag: 5, dex: 5, spd: 5, lck: 5, def: 5, res: 5 },
+      stats: {
+        hp: 20,
+        str: 5,
+        mag: 5,
+        spd: 5,
+        dex: 5,
+        def: 5,
+        res: 5,
+        lck: 5,
+        cha: 5,
+      },
       skills: { ...DEFAULT_SKILLS },
       levelUpLogs: [],
       memo: '',
@@ -344,10 +356,11 @@ export const StatTrackerApp: React.FC = () => {
     if (!data || typeof data !== 'object') return false;
     const record = data as Record<string, unknown>;
     const requiredRouteIds: RouteId[] = [
-      'Cai Route',
-      'Dietrich Route',
-      'Theodora Route',
-      'Leda Route',
+      'Cai Path',
+      'Dietrich Path',
+      'Theodora Path',
+      'Leda Path',
+      'Door of Destiny Path'
     ];
 
     return requiredRouteIds.every((id) => {
@@ -415,21 +428,25 @@ export const StatTrackerApp: React.FC = () => {
 
       // 既存ルート情報（themeColorなど）を補完しつつマージ
       const merged: Record<RouteId, RouteSaveData> = {
-        'Cai Route': {
-          ...INITIAL_ROUTES['Cai Route'],
-          ...candidate['Cai Route'],
+        'Cai Path': {
+          ...INITIAL_ROUTES['Cai Path'],
+          ...candidate['Cai Path'],
         },
-        'Dietrich Route': {
-          ...INITIAL_ROUTES['Dietrich Route'],
-          ...candidate['Dietrich Route'],
+        'Dietrich Path': {
+          ...INITIAL_ROUTES['Dietrich Path'],
+          ...candidate['Dietrich Path'],
         },
-        'Theodora Route': {
-          ...INITIAL_ROUTES['Theodora Route'],
-          ...candidate['Theodora Route'],
+        'Theodora Path': {
+          ...INITIAL_ROUTES['Theodora Path'],
+          ...candidate['Theodora Path'],
         },
-        'Leda Route': {
-          ...INITIAL_ROUTES['Leda Route'],
-          ...candidate['Leda Route'],
+        'Leda Path': {
+          ...INITIAL_ROUTES['Leda Path'],
+          ...candidate['Leda Path'],
+        },
+        'Door of Destiny Path': {
+          ...INITIAL_ROUTES['Door of Destiny Path'],
+          ...candidate['Door of Destiny Path'],
         },
       };
 
