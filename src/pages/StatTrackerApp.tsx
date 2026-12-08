@@ -60,6 +60,95 @@ import type {
 
 const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
 
+const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
+  if (!raw || typeof raw !== 'object') {
+    return structuredClone(INITIAL_ROUTES);
+  }
+
+  const record = raw as Record<string, unknown>;
+  const candidate =
+    record.routesData && typeof record.routesData === 'object'
+      ? (record.routesData as Record<string, unknown>)
+      : record;
+
+  const routeIds: RouteId[] = [
+    'Cai Route',
+    'Dietrich Route',
+    'Theodora Route',
+    'Leda Route',
+  ];
+  const result = {} as Record<RouteId, RouteSaveData>;
+
+  for (const id of routeIds) {
+    const baseRoute = INITIAL_ROUTES[id];
+    const savedRoute = candidate[id] as Partial<RouteSaveData> | undefined;
+
+    if (!savedRoute || typeof savedRoute !== 'object') {
+      result[id] = structuredClone(baseRoute);
+      continue;
+    }
+
+    const units = Array.isArray(savedRoute.units)
+      ? savedRoute.units
+          .filter((u): u is UnitRecord =>
+            Boolean(u && typeof u === 'object' && u.unitId && u.name),
+          )
+          .map((u) => ({
+            ...u,
+            level: typeof u.level === 'number' && u.level >= 1 ? u.level : 1,
+            stats: {
+              hp: u.stats?.hp ?? 20,
+              str: u.stats?.str ?? 5,
+              mag: u.stats?.mag ?? 5,
+              dex: u.stats?.dex ?? 5,
+              spd: u.stats?.spd ?? 5,
+              lck: u.stats?.lck ?? 5,
+              def: u.stats?.def ?? 5,
+              res: u.stats?.res ?? 5,
+            },
+            skills: {
+              ...DEFAULT_SKILLS,
+              ...(u.skills ?? {}),
+            },
+            levelUpLogs: Array.isArray(u.levelUpLogs) ? u.levelUpLogs : [],
+            memo: typeof u.memo === 'string' ? u.memo : '',
+          }))
+      : structuredClone(baseRoute.units);
+
+    result[id] = {
+      routeId: id,
+      routeName:
+        typeof savedRoute.routeName === 'string' && savedRoute.routeName
+          ? savedRoute.routeName
+          : baseRoute.routeName,
+      themeColor:
+        typeof savedRoute.themeColor === 'string' && savedRoute.themeColor
+          ? savedRoute.themeColor
+          : baseRoute.themeColor,
+      chapter:
+        typeof savedRoute.chapter === 'string' && savedRoute.chapter
+          ? savedRoute.chapter
+          : baseRoute.chapter,
+      units,
+    };
+  }
+
+  return result;
+};
+
+const loadRoutesData = (): Record<RouteId, RouteSaveData> => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) {
+      return structuredClone(INITIAL_ROUTES);
+    }
+    const parsed: unknown = JSON.parse(saved);
+    return normalizeRoutesData(parsed);
+  } catch {
+    return structuredClone(INITIAL_ROUTES);
+  }
+};
+
 type SortKey = 'default' | 'name' | 'level' | StatKey;
 type SortDirection = 'asc' | 'desc';
 type ToastSeverity = 'success' | 'info' | 'warning' | 'error';
@@ -79,10 +168,7 @@ const getUnitSortValue = (unit: UnitRecord, key: SortKey): string | number => {
 
 export const StatTrackerApp: React.FC = () => {
   const [routesData, setRoutesData] = useState<Record<RouteId, RouteSaveData>>(
-    () => {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_ROUTES;
-    },
+    () => loadRoutesData(),
   );
 
   const [activeRouteId, setActiveRouteId] = useState<RouteId>('Cai Route');
@@ -101,7 +187,11 @@ export const StatTrackerApp: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(routesData));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(routesData));
+    } catch {
+      // ストレージ容量超過やプライベートモード等で書き込めない場合もアプリ自体は継続動作させる
+    }
   }, [routesData]);
 
   const currentRoute = routesData[activeRouteId];
