@@ -296,10 +296,22 @@ export const StatTrackerApp: React.FC = () => {
 
       // 既存ルート情報（themeColorなど）を補完しつつマージ
       const merged: Record<RouteId, RouteSaveData> = {
-        'Cai Route': { ...INITIAL_ROUTES['Cai Route'], ...candidate['Cai Route'] },
-        'Dietrich Route': { ...INITIAL_ROUTES['Dietrich Route'], ...candidate['Dietrich Route'] },
-        'Theodora Route': { ...INITIAL_ROUTES['Theodora Route'], ...candidate['Theodora Route'] },
-        'Leda Route': { ...INITIAL_ROUTES['Leda Route'], ...candidate['Leda Route'] },
+        'Cai Route': {
+          ...INITIAL_ROUTES['Cai Route'],
+          ...candidate['Cai Route'],
+        },
+        'Dietrich Route': {
+          ...INITIAL_ROUTES['Dietrich Route'],
+          ...candidate['Dietrich Route'],
+        },
+        'Theodora Route': {
+          ...INITIAL_ROUTES['Theodora Route'],
+          ...candidate['Theodora Route'],
+        },
+        'Leda Route': {
+          ...INITIAL_ROUTES['Leda Route'],
+          ...candidate['Leda Route'],
+        },
       };
 
       setRoutesData(merged);

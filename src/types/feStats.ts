@@ -1,4 +1,8 @@
-export type RouteId = 'Cai Route' | 'Dietrich Route' | 'Theodora Route' | 'Leda Route';
+export type RouteId =
+  | 'Cai Route'
+  | 'Dietrich Route'
+  | 'Theodora Route'
+  | 'Leda Route';
 
 export type StatKey =
   | 'hp'
