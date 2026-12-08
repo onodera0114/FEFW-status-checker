@@ -4,6 +4,7 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import UploadIcon from '@mui/icons-material/Upload';
 import {
   Alert,
@@ -152,6 +153,7 @@ const loadRoutesData = (): Record<RouteId, RouteSaveData> => {
 type SortKey = 'default' | 'name' | 'level' | StatKey;
 type SortDirection = 'asc' | 'desc';
 type ToastSeverity = 'success' | 'info' | 'warning' | 'error';
+type ResetScope = 'current' | 'all' | null;
 
 interface ToastState {
   open: boolean;
@@ -182,6 +184,7 @@ export const StatTrackerApp: React.FC = () => {
     message: '',
     severity: 'success',
   });
+  const [resetScope, setResetScope] = useState<ResetScope>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -412,6 +415,29 @@ export const StatTrackerApp: React.FC = () => {
     }
   };
 
+  const handleConfirmReset = () => {
+    if (!resetScope) return;
+
+    if (resetScope === 'current') {
+      setRoutesData((prev) => ({
+        ...prev,
+        [activeRouteId]: structuredClone(INITIAL_ROUTES[activeRouteId]),
+      }));
+      setEditingUnitId(null);
+      setResetScope(null);
+      showToast(
+        `「${currentRoute.routeName}」を初期データにリセットしました`,
+        'info',
+      );
+    } else {
+      const freshData = structuredClone(INITIAL_ROUTES);
+      setRoutesData(freshData);
+      setEditingUnitId(null);
+      setResetScope(null);
+      showToast('全ルートのデータを初期状態にリセットしました', 'info');
+    }
+  };
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'grey.100' }}>
       {/* 上部バー */}
@@ -581,6 +607,15 @@ export const StatTrackerApp: React.FC = () => {
                 onClick={handleImportClick}
               >
                 JSON読込
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                color="warning"
+                startIcon={<RestartAltIcon />}
+                onClick={() => setResetScope('current')}
+              >
+                リセット
               </Button>
               <Button
                 variant="contained"
@@ -796,6 +831,45 @@ export const StatTrackerApp: React.FC = () => {
             }
           >
             削除する
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={resetScope !== null} onClose={() => setResetScope(null)}>
+        <DialogTitle>初期データへのリセット</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            {resetScope === 'current'
+              ? `現在選択中の「${currentRoute.routeName}」のユニットや進行度を初期状態に戻しますか？`
+              : '全4ルートの記録データをすべて消去し、初期状態に戻しますか？'}
+            （必要であれば先に「JSON出力」でバックアップを保存してください）
+          </DialogContentText>
+
+          <Stack direction="row" spacing={1}>
+            <Button
+              size="small"
+              variant={resetScope === 'current' ? 'contained' : 'outlined'}
+              onClick={() => setResetScope('current')}
+            >
+              このルートのみ ({currentRoute.routeName})
+            </Button>
+            <Button
+              size="small"
+              variant={resetScope === 'all' ? 'contained' : 'outlined'}
+              color="error"
+              onClick={() => setResetScope('all')}
+            >
+              全ルート一括
+            </Button>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setResetScope(null)}>キャンセル</Button>
+          <Button
+            color={resetScope === 'all' ? 'error' : 'warning'}
+            variant="contained"
+            onClick={handleConfirmReset}
+          >
+            リセット実行
           </Button>
         </DialogActions>
       </Dialog>
