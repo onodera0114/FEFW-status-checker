@@ -53,47 +53,53 @@ export const DEFAULT_SKILLS: UnitSkills = {
   brawl: '-',
 };
 
-// initialRoutes.ts の末尾などに追記
-export const CHAPTER_OPTIONS: string[] = [
-  '未開始',
-  '序章',
-  '第1章',
-  '第2章',
-  '第3章',
-  '第4章',
-  '第5章',
-  '第6章',
-  '第7章',
-  '第8章',
-  '第9章',
-  '第10章',
-  '外伝',
-  '終章',
-  'クリア後',
+export interface GroupedOption {
+  label: string;
+  group: string;
+}
+
+export const CHAPTER_OPTIONS: GroupedOption[] = [
+  { label: '未開始', group: '進行状況' },
+  { label: '序章', group: '共通編' },
+  { label: '第1章', group: '共通編' },
+  { label: '第2章', group: '共通編' },
+  { label: '第3章', group: '本編' },
+  { label: '第4章', group: '本編' },
+  { label: '第5章', group: '本編' },
+  { label: '第6章', group: '本編' },
+  { label: '第7章', group: '本編' },
+  { label: '第8章', group: '本編' },
+  { label: '第9章', group: '本編' },
+  { label: '第10章', group: '本編' },
+  { label: '終章', group: '本編' },
+  { label: '外伝', group: 'その他' },
+  { label: 'クリア後', group: 'その他' },
 ];
 
-export const UNIT_NAME_OPTIONS: string[] = [
-  '主人公A',
-  '主人公B',
-  '主人公C',
-  '主人公D',
-  '従者カゲロウ',
+export const UNIT_NAME_OPTIONS: GroupedOption[] = [
+  // 例：各クラン（所属グループ）ごとのユニット候補
+  { label: '主人公A', group: '赤焔クラン' },
+  { label: '従者カゲロウ', group: '赤焔クラン' },
+  { label: '主人公B', group: '蒼穹クラン' },
+  { label: '主人公C', group: '翠風クラン' },
+  { label: '主人公D', group: '紫電クラン' },
 ];
 
-export const CLASS_NAME_OPTIONS: string[] = [
-  '未設定',
-  'ロード',
-  'ノーブル',
-  '剣士',
-  '兵士',
-  '戦士',
-  'アーチャー',
-  'ソシアルナイト',
-  'ペガサスナイト',
-  '魔道士',
-  'シスター',
-  'モンク',
-  '盗賊',
+export const CLASS_NAME_OPTIONS: GroupedOption[] = [
+  // 未設定・初級職・中級職・上級職などの分類
+  { label: '未設定', group: 'その他' },
+  { label: 'ロード', group: '初級職' },
+  { label: 'ノーブル', group: '初級職' },
+  { label: '剣士', group: '初級職' },
+  { label: '兵士', group: '初級職' },
+  { label: '戦士', group: '初級職' },
+  { label: '魔道士', group: '初級職' },
+  { label: 'ソシアルナイト', group: '中級職' },
+  { label: 'ペガサスナイト', group: '中級職' },
+  { label: 'アーチャー', group: '中級職' },
+  { label: 'シスター', group: '中級職' },
+  { label: 'モンク', group: '中級職' },
+  { label: '盗賊', group: '中級職' },
 ];
 
 export const INITIAL_ROUTES: Record<RouteId, RouteSaveData> = {

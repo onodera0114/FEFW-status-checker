@@ -21,6 +21,7 @@ import {
   FormControl,
   IconButton,
   InputLabel,
+  ListSubheader,
   MenuItem,
   Paper,
   Select,
@@ -45,6 +46,7 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
+import type { GroupedOption } from '@/data/initialRoutes';
 import {
   CHAPTER_OPTIONS,
   DEFAULT_SKILLS,
@@ -204,6 +206,30 @@ export const StatTrackerApp: React.FC = () => {
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.className.toLowerCase().includes(searchQuery.toLowerCase()),
   );
+
+  const groupedChapterItems = useMemo(() => {
+    const options: GroupedOption[] = CHAPTER_OPTIONS.some(
+      (opt) => opt.label === currentRoute.chapter,
+    )
+      ? CHAPTER_OPTIONS
+      : [
+          { label: currentRoute.chapter, group: 'カスタム' },
+          ...CHAPTER_OPTIONS,
+        ];
+
+    const groups = Array.from(new Set(options.map((opt) => opt.group)));
+
+    return groups.flatMap((groupName) => [
+      <ListSubheader key={`header-${groupName}`}>{groupName}</ListSubheader>,
+      ...options
+        .filter((opt) => opt.group === groupName)
+        .map((opt) => (
+          <MenuItem key={opt.label} value={opt.label}>
+            {opt.label}
+          </MenuItem>
+        )),
+    ]);
+  }, [currentRoute.chapter]);
 
   const editingUnit =
     currentRoute.units.find((u) => u.unitId === editingUnitId) ?? null;
@@ -504,7 +530,7 @@ export const StatTrackerApp: React.FC = () => {
               sx={{ alignItems: 'center', flexWrap: 'wrap' }}
               useFlexGap
             >
-              <FormControl size="small" sx={{ minWidth: 130 }}>
+              <FormControl size="small" sx={{ minWidth: 140 }}>
                 <InputLabel id="current-chapter-label">現在の章</InputLabel>
                 <Select
                   labelId="current-chapter-label"
@@ -512,14 +538,7 @@ export const StatTrackerApp: React.FC = () => {
                   value={currentRoute.chapter}
                   onChange={(e) => handleChapterChange(e.target.value)}
                 >
-                  {(CHAPTER_OPTIONS.includes(currentRoute.chapter)
-                    ? CHAPTER_OPTIONS
-                    : [currentRoute.chapter, ...CHAPTER_OPTIONS]
-                  ).map((chapter) => (
-                    <MenuItem key={chapter} value={chapter}>
-                      {chapter}
-                    </MenuItem>
-                  ))}
+                  {groupedChapterItems}
                 </Select>
               </FormControl>
               <TextField
