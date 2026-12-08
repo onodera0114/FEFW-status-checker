@@ -22,6 +22,7 @@ import {
 } from '@mui/material';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import type { GroupedOption } from '@/data/initialRoutes';
 import {
   CLASS_NAME_OPTIONS,
   DEFAULT_SKILLS,
@@ -269,38 +270,69 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
         {/* 基本情報 */}
         <Stack spacing={1.5} sx={{ mb: 3 }}>
           <Stack direction="row" spacing={1.5}>
-            <Autocomplete
+            <Autocomplete<GroupedOption, false, false, true>
               freeSolo
               fullWidth
               size="small"
               options={UNIT_NAME_OPTIONS}
-              value={draft.name}
+              groupBy={(option) =>
+                typeof option === 'string' ? '自由入力' : option.group
+              }
+              getOptionLabel={(option) =>
+                typeof option === 'string' ? option : option.label
+              }
+              value={
+                UNIT_NAME_OPTIONS.find((opt) => opt.label === draft.name) ??
+                draft.name
+              }
               onChange={(_, newValue) => {
-                if (typeof newValue === 'string') {
-                  handleFieldChange('name', newValue);
+                if (!newValue) {
+                  handleFieldChange('name', '');
+                  return;
                 }
+                const nextName =
+                  typeof newValue === 'string' ? newValue : newValue.label;
+                handleFieldChange('name', nextName);
               }}
-              onInputChange={(_, newInputValue) => {
-                handleFieldChange('name', newInputValue);
+              onInputChange={(_, newInputValue, reason) => {
+                if (reason === 'input' || reason === 'clear') {
+                  handleFieldChange('name', newInputValue);
+                }
               }}
               renderInput={(params) => (
                 <TextField {...params} label="ユニット名" />
               )}
             />
 
-            <Autocomplete
+            <Autocomplete<GroupedOption, false, false, true>
               freeSolo
               fullWidth
               size="small"
               options={CLASS_NAME_OPTIONS}
-              value={draft.className}
+              groupBy={(option) =>
+                typeof option === 'string' ? '自由入力' : option.group
+              }
+              getOptionLabel={(option) =>
+                typeof option === 'string' ? option : option.label
+              }
+              value={
+                CLASS_NAME_OPTIONS.find(
+                  (opt) => opt.label === draft.className,
+                ) ?? draft.className
+              }
               onChange={(_, newValue) => {
-                if (typeof newValue === 'string') {
-                  handleFieldChange('className', newValue);
+                if (!newValue) {
+                  handleFieldChange('className', '');
+                  return;
                 }
+                const nextClass =
+                  typeof newValue === 'string' ? newValue : newValue.label;
+                handleFieldChange('className', nextClass);
               }}
-              onInputChange={(_, newInputValue) => {
-                handleFieldChange('className', newInputValue);
+              onInputChange={(_, newInputValue, reason) => {
+                if (reason === 'input' || reason === 'clear') {
+                  handleFieldChange('className', newInputValue);
+                }
               }}
               renderInput={(params) => (
                 <TextField {...params} label="兵種 (クラス)" />

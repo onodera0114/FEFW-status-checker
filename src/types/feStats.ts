@@ -1,25 +1,36 @@
-export type RouteId = 'Cai Route' | 'Dietrich Route' | 'Theodora Route' | 'Leda Route';
+export type RouteId =
+  | 'Cai Path'
+  | 'Dietrich Path'
+  | 'Theodora Path'
+  | 'Leda Path'
+  | 'Door of Destiny Path';
 
 export type StatKey =
   | 'hp'
   | 'str'
   | 'mag'
-  | 'dex'
   | 'spd'
-  | 'lck'
+  | 'dex'
   | 'def'
-  | 'res';
+  | 'res'
+  | 'lck'
+  | 'cha';
 
 export type StatBlock = Record<StatKey, number>;
 
 export type WeaponType =
   | 'sword'
-  | 'lance'
+  | 'spear'
   | 'axe'
   | 'bow'
-  | 'magic'
-  | 'faith'
-  | 'brawl';
+  | 'gauntlet'
+  | 'black_magic'
+  | 'write_magic'
+  | 'authority'
+  | 'infantry'
+  | 'riding'
+  | 'heavy_armor'
+  | 'flying';
 
 export type SkillRank =
   | '-'
@@ -33,7 +44,8 @@ export type SkillRank =
   | 'B+'
   | 'A'
   | 'A+'
-  | 'S';
+  | 'S'
+  | 'S+';
 
 export type UnitSkills = Record<WeaponType, SkillRank>;
 

@@ -4,6 +4,7 @@ import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import DownloadIcon from '@mui/icons-material/Download';
 import EditIcon from '@mui/icons-material/Edit';
+import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import UploadIcon from '@mui/icons-material/Upload';
 import {
   Alert,
@@ -20,6 +21,7 @@ import {
   FormControl,
   IconButton,
   InputLabel,
+  ListSubheader,
   MenuItem,
   Paper,
   Select,
@@ -44,6 +46,7 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
+import type { GroupedOption } from '@/data/initialRoutes';
 import {
   CHAPTER_OPTIONS,
   DEFAULT_SKILLS,
@@ -60,9 +63,101 @@ import type {
 
 const STORAGE_KEY = 'fe_banshi_senkou_routes_v1';
 
+const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
+  if (!raw || typeof raw !== 'object') {
+    return structuredClone(INITIAL_ROUTES);
+  }
+
+  const record = raw as Record<string, unknown>;
+  const candidate =
+    record.routesData && typeof record.routesData === 'object'
+      ? (record.routesData as Record<string, unknown>)
+      : record;
+
+  const routeIds: RouteId[] = [
+    'Cai Path',
+    'Dietrich Path',
+    'Theodora Path',
+    'Leda Path',
+    'Door of Destiny Path',
+  ];
+  const result = {} as Record<RouteId, RouteSaveData>;
+
+  for (const id of routeIds) {
+    const baseRoute = INITIAL_ROUTES[id];
+    const savedRoute = candidate[id] as Partial<RouteSaveData> | undefined;
+
+    if (!savedRoute || typeof savedRoute !== 'object') {
+      result[id] = structuredClone(baseRoute);
+      continue;
+    }
+
+    const units = Array.isArray(savedRoute.units)
+      ? savedRoute.units
+          .filter((u): u is UnitRecord =>
+            Boolean(u && typeof u === 'object' && u.unitId && u.name),
+          )
+          .map((u) => ({
+            ...u,
+            level: typeof u.level === 'number' && u.level >= 1 ? u.level : 1,
+            stats: {
+              hp: u.stats?.hp ?? 20,
+              str: u.stats?.str ?? 5,
+              mag: u.stats?.mag ?? 5,
+              spd: u.stats?.spd ?? 5,
+              dex: u.stats?.dex ?? 5,
+              def: u.stats?.def ?? 5,
+              res: u.stats?.res ?? 5,
+              lck: u.stats?.lck ?? 5,
+              cha: u.stats?.cha ?? 5,
+            },
+            skills: {
+              ...DEFAULT_SKILLS,
+              ...(u.skills ?? {}),
+            },
+            levelUpLogs: Array.isArray(u.levelUpLogs) ? u.levelUpLogs : [],
+            memo: typeof u.memo === 'string' ? u.memo : '',
+          }))
+      : structuredClone(baseRoute.units);
+
+    result[id] = {
+      routeId: id,
+      routeName:
+        typeof savedRoute.routeName === 'string' && savedRoute.routeName
+          ? savedRoute.routeName
+          : baseRoute.routeName,
+      themeColor:
+        typeof savedRoute.themeColor === 'string' && savedRoute.themeColor
+          ? savedRoute.themeColor
+          : baseRoute.themeColor,
+      chapter:
+        typeof savedRoute.chapter === 'string' && savedRoute.chapter
+          ? savedRoute.chapter
+          : baseRoute.chapter,
+      units,
+    };
+  }
+
+  return result;
+};
+
+const loadRoutesData = (): Record<RouteId, RouteSaveData> => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) {
+      return structuredClone(INITIAL_ROUTES);
+    }
+    const parsed: unknown = JSON.parse(saved);
+    return normalizeRoutesData(parsed);
+  } catch {
+    return structuredClone(INITIAL_ROUTES);
+  }
+};
+
 type SortKey = 'default' | 'name' | 'level' | StatKey;
 type SortDirection = 'asc' | 'desc';
 type ToastSeverity = 'success' | 'info' | 'warning' | 'error';
+type ResetScope = 'current' | 'all' | null;
 
 interface ToastState {
   open: boolean;
@@ -79,13 +174,10 @@ const getUnitSortValue = (unit: UnitRecord, key: SortKey): string | number => {
 
 export const StatTrackerApp: React.FC = () => {
   const [routesData, setRoutesData] = useState<Record<RouteId, RouteSaveData>>(
-    () => {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_ROUTES;
-    },
+    () => loadRoutesData(),
   );
 
-  const [activeRouteId, setActiveRouteId] = useState<RouteId>('Cai Route');
+  const [activeRouteId, setActiveRouteId] = useState<RouteId>('Cai Path');
   const [searchQuery, setSearchQuery] = useState('');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [deletingUnit, setDeletingUnit] = useState<UnitRecord | null>(null);
@@ -96,12 +188,17 @@ export const StatTrackerApp: React.FC = () => {
     message: '',
     severity: 'success',
   });
+  const [resetScope, setResetScope] = useState<ResetScope>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(routesData));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(routesData));
+    } catch {
+      // ストレージ容量超過やプライベートモード等で書き込めない場合もアプリ自体は継続動作させる
+    }
   }, [routesData]);
 
   const currentRoute = routesData[activeRouteId];
@@ -111,6 +208,30 @@ export const StatTrackerApp: React.FC = () => {
       u.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.className.toLowerCase().includes(searchQuery.toLowerCase()),
   );
+
+  const groupedChapterItems = useMemo(() => {
+    const options: GroupedOption[] = CHAPTER_OPTIONS.some(
+      (opt) => opt.label === currentRoute.chapter,
+    )
+      ? CHAPTER_OPTIONS
+      : [
+          { label: currentRoute.chapter, group: 'カスタム' },
+          ...CHAPTER_OPTIONS,
+        ];
+
+    const groups = Array.from(new Set(options.map((opt) => opt.group)));
+
+    return groups.flatMap((groupName) => [
+      <ListSubheader key={`header-${groupName}`}>{groupName}</ListSubheader>,
+      ...options
+        .filter((opt) => opt.group === groupName)
+        .map((opt) => (
+          <MenuItem key={opt.label} value={opt.label}>
+            {opt.label}
+          </MenuItem>
+        )),
+    ]);
+  }, [currentRoute.chapter]);
 
   const editingUnit =
     currentRoute.units.find((u) => u.unitId === editingUnitId) ?? null;
@@ -152,7 +273,17 @@ export const StatTrackerApp: React.FC = () => {
       name: `新規ユニット ${currentRoute.units.length + 1}`,
       className: '未設定',
       level: 1,
-      stats: { hp: 20, str: 5, mag: 5, dex: 5, spd: 5, lck: 5, def: 5, res: 5 },
+      stats: {
+        hp: 20,
+        str: 5,
+        mag: 5,
+        spd: 5,
+        dex: 5,
+        def: 5,
+        res: 5,
+        lck: 5,
+        cha: 5,
+      },
       skills: { ...DEFAULT_SKILLS },
       levelUpLogs: [],
       memo: '',
@@ -225,10 +356,11 @@ export const StatTrackerApp: React.FC = () => {
     if (!data || typeof data !== 'object') return false;
     const record = data as Record<string, unknown>;
     const requiredRouteIds: RouteId[] = [
-      'Cai Route',
-      'Dietrich Route',
-      'Theodora Route',
-      'Leda Route',
+      'Cai Path',
+      'Dietrich Path',
+      'Theodora Path',
+      'Leda Path',
+      'Door of Destiny Path'
     ];
 
     return requiredRouteIds.every((id) => {
@@ -296,10 +428,26 @@ export const StatTrackerApp: React.FC = () => {
 
       // 既存ルート情報（themeColorなど）を補完しつつマージ
       const merged: Record<RouteId, RouteSaveData> = {
-        'Cai Route': { ...INITIAL_ROUTES['Cai Route'], ...candidate['Cai Route'] },
-        'Dietrich Route': { ...INITIAL_ROUTES['Dietrich Route'], ...candidate['Dietrich Route'] },
-        'Theodora Route': { ...INITIAL_ROUTES['Theodora Route'], ...candidate['Theodora Route'] },
-        'Leda Route': { ...INITIAL_ROUTES['Leda Route'], ...candidate['Leda Route'] },
+        'Cai Path': {
+          ...INITIAL_ROUTES['Cai Path'],
+          ...candidate['Cai Path'],
+        },
+        'Dietrich Path': {
+          ...INITIAL_ROUTES['Dietrich Path'],
+          ...candidate['Dietrich Path'],
+        },
+        'Theodora Path': {
+          ...INITIAL_ROUTES['Theodora Path'],
+          ...candidate['Theodora Path'],
+        },
+        'Leda Path': {
+          ...INITIAL_ROUTES['Leda Path'],
+          ...candidate['Leda Path'],
+        },
+        'Door of Destiny Path': {
+          ...INITIAL_ROUTES['Door of Destiny Path'],
+          ...candidate['Door of Destiny Path'],
+        },
       };
 
       setRoutesData(merged);
@@ -307,6 +455,29 @@ export const StatTrackerApp: React.FC = () => {
       showToast('JSONデータをインポートしました', 'success');
     } catch {
       showToast('JSONファイルの読み込みに失敗しました', 'error');
+    }
+  };
+
+  const handleConfirmReset = () => {
+    if (!resetScope) return;
+
+    if (resetScope === 'current') {
+      setRoutesData((prev) => ({
+        ...prev,
+        [activeRouteId]: structuredClone(INITIAL_ROUTES[activeRouteId]),
+      }));
+      setEditingUnitId(null);
+      setResetScope(null);
+      showToast(
+        `「${currentRoute.routeName}」を初期データにリセットしました`,
+        'info',
+      );
+    } else {
+      const freshData = structuredClone(INITIAL_ROUTES);
+      setRoutesData(freshData);
+      setEditingUnitId(null);
+      setResetScope(null);
+      showToast('全ルートのデータを初期状態にリセットしました', 'info');
     }
   };
 
@@ -376,7 +547,7 @@ export const StatTrackerApp: React.FC = () => {
               sx={{ alignItems: 'center', flexWrap: 'wrap' }}
               useFlexGap
             >
-              <FormControl size="small" sx={{ minWidth: 130 }}>
+              <FormControl size="small" sx={{ minWidth: 140 }}>
                 <InputLabel id="current-chapter-label">現在の章</InputLabel>
                 <Select
                   labelId="current-chapter-label"
@@ -384,14 +555,7 @@ export const StatTrackerApp: React.FC = () => {
                   value={currentRoute.chapter}
                   onChange={(e) => handleChapterChange(e.target.value)}
                 >
-                  {(CHAPTER_OPTIONS.includes(currentRoute.chapter)
-                    ? CHAPTER_OPTIONS
-                    : [currentRoute.chapter, ...CHAPTER_OPTIONS]
-                  ).map((chapter) => (
-                    <MenuItem key={chapter} value={chapter}>
-                      {chapter}
-                    </MenuItem>
-                  ))}
+                  {groupedChapterItems}
                 </Select>
               </FormControl>
               <TextField
@@ -479,6 +643,15 @@ export const StatTrackerApp: React.FC = () => {
                 onClick={handleImportClick}
               >
                 JSON読込
+              </Button>
+              <Button
+                variant="outlined"
+                size="small"
+                color="warning"
+                startIcon={<RestartAltIcon />}
+                onClick={() => setResetScope('current')}
+              >
+                リセット
               </Button>
               <Button
                 variant="contained"
@@ -694,6 +867,45 @@ export const StatTrackerApp: React.FC = () => {
             }
           >
             削除する
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={resetScope !== null} onClose={() => setResetScope(null)}>
+        <DialogTitle>初期データへのリセット</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            {resetScope === 'current'
+              ? `現在選択中の「${currentRoute.routeName}」のユニットや進行度を初期状態に戻しますか？`
+              : '全4ルートの記録データをすべて消去し、初期状態に戻しますか？'}
+            （必要であれば先に「JSON出力」でバックアップを保存してください）
+          </DialogContentText>
+
+          <Stack direction="row" spacing={1}>
+            <Button
+              size="small"
+              variant={resetScope === 'current' ? 'contained' : 'outlined'}
+              onClick={() => setResetScope('current')}
+            >
+              このルートのみ ({currentRoute.routeName})
+            </Button>
+            <Button
+              size="small"
+              variant={resetScope === 'all' ? 'contained' : 'outlined'}
+              color="error"
+              onClick={() => setResetScope('all')}
+            >
+              全ルート一括
+            </Button>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setResetScope(null)}>キャンセル</Button>
+          <Button
+            color={resetScope === 'all' ? 'error' : 'warning'}
+            variant="contained"
+            onClick={handleConfirmReset}
+          >
+            リセット実行
           </Button>
         </DialogActions>
       </Dialog>
