@@ -17,6 +17,7 @@ export type StatKey =
   | 'cha';
 
 export type StatBlock = Record<StatKey, number>;
+export type GrowthRateBlock = Record<StatKey, number>;
 
 export type WeaponType =
   | 'sword'
@@ -53,18 +54,31 @@ export interface LevelUpLog {
   id: string;
   fromLevel: number;
   toLevel: number;
-  gains: Partial<StatBlock>;
-  createdAt: string;
+  gains: Partial<Record<StatKey, number>>;
+  chapter?: string;
+  timestamp: string;
+}
+
+export interface ClassChangeLog {
+  id: string;
+  level: number;
+  fromClass: string;
+  toClass: string;
+  chapter?: string;
+  timestamp: string;
 }
 
 export interface UnitRecord {
   unitId: string;
   name: string;
   className: string;
+  mountedAnimal?: string;
   level: number;
   stats: StatBlock;
-  skills: UnitSkills;
+  skills: Record<WeaponType, SkillRank>;
   levelUpLogs: LevelUpLog[];
+  classChangeLogs?: ClassChangeLog[];
+  growthRates?: Partial<GrowthRateBlock>;
   memo: string;
 }
 

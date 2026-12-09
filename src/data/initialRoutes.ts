@@ -1,4 +1,12 @@
+import {
+  EMPTY_CLASS_GROWTH_RATES,
+  getAllowedMountCategories,
+  getClassGrowthRates,
+} from '@/data/classMaster';
+import { findMountMaster, getMountGrowthRates } from '@/data/mountMaster';
+import { getMasterUnitGrowthRates } from '@/data/unitMaster';
 import type {
+  GrowthRateBlock,
   RouteId,
   RouteSaveData,
   SkillRank,
@@ -104,144 +112,92 @@ export const CHAPTER_OPTIONS: GroupedOption[] = [
   { label: 'クリア時点', group: '第3部  救世主編' },
 ];
 
-export const UNIT_NAME_OPTIONS: GroupedOption[] = [
-  // 例：各クラン（所属グループ）ごとのユニット候補
-  { label: '救世主', group: '救世主軍' },
-  { label: 'コウカ', group: '救世主軍' },
-  { label: 'トロイア', group: '救世主軍' },
-  { label: 'カイ', group: 'リベイラの風' },
-  { label: 'ティアラ', group: 'リベイラの風' },
-  { label: 'ピーテル', group: 'リベイラの風' },
-  { label: 'ウルタンド', group: 'リベイラの風' },
-  { label: 'ディートリヒ', group: 'ラミーヌ一家' },
-  { label: 'ファビオ', group: 'ラミーヌ一家' },
-  { label: 'エスメラルダ', group: 'ラミーヌ一家' },
-  { label: 'ミカエラ', group: 'ラミーヌ一家' },
-  { label: 'セオドラ', group: 'メガエラの灯火' },
-  { label: 'ボナパルテ', group: 'メガエラの灯火' },
-  { label: 'トビヤス', group: 'メガエラの灯火' },
-  { label: 'ライサンダー', group: 'メガエラの灯火' },
-  { label: 'リリアン', group: 'メガエラの灯火' },
-  { label: 'レダ', group: '薔薇の嵐' },
-  { label: 'バッカニア', group: '薔薇の嵐' },
-  { label: 'シロッコ', group: '薔薇の嵐' },
-  { label: 'ムウ', group: '薔薇の嵐' },
-  { label: 'オリンピア', group: '薔薇の嵐' },
-  { label: 'ベルトラン', group: '炎の鬣' },
-  { label: 'ゲイツ', group: '炎の鬣' },
-  { label: 'ダンテ', group: '炎の鬣' },
-  { label: 'ゴライアス', group: '炎の鬣' },
-  { label: 'ジェスター', group: '炎の鬣' },
-  { label: 'タリムーン', group: '月の嘘' },
-  { label: 'ウーシュラ', group: '月の嘘' },
-  { label: 'シモン', group: '月の嘘' },
-  { label: 'ルルディヤー', group: '月の嘘' },
-  { label: 'フィアナ', group: '月の嘘' },
-  { label: 'オルヘル', group: 'リナリアの朝露' },
-  { label: 'ディエゴ', group: 'リナリアの朝露' },
-  { label: 'ニネ', group: 'リナリアの朝露' },
-  { label: 'セテス', group: 'リナリアの朝露' },
-  { label: 'ロレッタ', group: 'リナリアの朝露' },
-  { label: 'アナトリア', group: '白鴉の花嫁団' },
-  { label: 'サラン', group: '白鴉の花嫁団' },
-  { label: 'ダイトウ', group: '白鴉の花嫁団' },
-  { label: 'ナジャ', group: '白鴉の花嫁団' },
-  { label: 'ハルヴィン', group: '白鴉の花嫁団' },
-  { label: 'グザラン', group: '無所属/その他' },
-  { label: 'ヨーカイ', group: '無所属/その他' },
-  { label: 'ソフィア', group: '無所属/その他' },
-  { label: 'カターニャ', group: '無所属/その他' },
-  { label: 'マジーデ', group: '無所属/その他' },
-  { label: 'ノクチュラ', group: '無所属/その他' },
-  { label: 'ヌディーヌ', group: '無所属/その他' },
-  { label: 'イオ(ファイアーエムブレム 万紫千紅)', group: '無所属/その他' },
-  { label: 'ザーコネ', group: '無所属/その他' },
-  { label: 'ベンディッツ', group: '無所属/その他' },
-  {
-    label: 'ジャスミン(ファイアーエムブレム 万紫千紅)',
-    group: '無所属/その他',
-  },
-  { label: 'キロイカ', group: '無所属/その他' },
-  { label: 'アレキサンドラ', group: '無所属/その他' },
-  { label: 'ヌッツォ', group: '無所属/その他' },
-  { label: 'イニオニ', group: '無所属/その他' },
-  { label: 'ペペ', group: '無所属/その他' },
-  { label: 'キリーク・アバンシオ', group: '無所属/その他' },
-  { label: 'ネイサン・バカウディ', group: '無所属/その他' },
-  { label: 'セントリオン', group: '無所属/その他' },
-  { label: 'アスワン・ハスドルバル・アラゴン', group: '無所属/その他' },
-  { label: 'タホウニア', group: '無所属/その他' },
-  { label: 'クラプカ', group: '無所属/その他' },
-  { label: 'アンナ', group: '無所属/その他' },
-  { label: 'アウロラ ', group: '神位' },
-  { label: 'ジュラ ', group: '神位' },
-  { label: 'スミルノス', group: '神位' },
-];
+/** 保存・一意識別用の値を生成（例: { group: '第1部', label: '1章' } -> '第1部 1章'） */
+export const toChapterValue = (option: GroupedOption): string => {
+  if (option.group === '進行状況') {
+    return option.label;
+  }
+  return `${option.group} ${option.label}`;
+};
 
-export const CLASS_NAME_OPTIONS: GroupedOption[] = [
-  // 未設定・初級職・中級職・上級職などの分類
-  { label: '未設定', group: 'その他' },
-  { label: '平民', group: '基本職' },
-  { label: '貴族', group: '基本職' },
-  { label: '闘士', group: '初級職' },
-  { label: '猟兵', group: '初級職' },
-  { label: '兵士', group: '初級職' },
-  { label: '飛駝兵', group: '初級職' },
-  { label: '呪い師', group: '初級職' },
-  { label: '剣士', group: '中級職' },
-  { label: 'ブリガンド', group: '中級職' },
-  { label: 'セスタス', group: '中級職' },
-  { label: 'アーチャー', group: '中級職' },
-  { label: 'ローグ', group: '中級職' },
-  { label: '重装歩兵', group: '中級職' },
-  { label: '軽騎兵', group: '中級職' },
-  { label: '戦車兵', group: '中級職' },
-  { label: '騎甲駝兵', group: '中級職' },
-  { label: '天翼兵', group: '中級職' },
-  { label: 'シャーマン', group: '中級職' },
-  { label: 'プリースト', group: '中級職' },
-  { label: 'シドー', group: '上級職' },
-  { label: '踊り子', group: '上級職' },
-  { label: 'ウォーリアー', group: '上級職' },
-  { label: '鍛冶師', group: '上級職' },
-  { label: 'スナイパー', group: '上級職' },
-  { label: 'フォレストナイト', group: '上級職' },
-  { label: 'レンジャー', group: '上級職' },
-  { label: 'ガーディアン', group: '上級職' },
-  { label: 'ヘヴィアーマー', group: '上級職' },
-  { label: 'バーディンガー', group: '上級職' },
-  { label: 'カタフラクト', group: '上級職' },
-  { label: 'カラドリオス', group: '上級職' },
-  { label: 'ドラグーン', group: '上級職' },
-  { label: 'ウァテス', group: '上級職' },
-  { label: 'ビショップ', group: '上級職' },
-  { label: 'トルバドール', group: '上級職' },
-  { label: '戦象兵', group: '上級職' },
-  { label: 'ソードマスター', group: '最上級職' },
-  { label: 'ハイエピタフ', group: '最上級職' },
-  { label: 'バトルマスター', group: '最上級職' },
-  { label: 'バトルモンク', group: '最上級職' },
-  { label: 'マスターアーチ', group: '最上級職' },
-  { label: 'ボウナイト', group: '最上級職' },
-  { label: 'シャドーシーカー', group: '最上級職' },
-  { label: 'ホーリーランサー', group: '最上級職' },
-  { label: 'フォートレス', group: '最上級職' },
-  { label: 'オリハルディア', group: '最上級職' },
-  { label: 'グレートナイト', group: '最上級職' },
-  { label: '聖天翼兵', group: '最上級職' },
-  { label: 'ドラゴンマスター', group: '最上級職' },
-  { label: 'ドルイド', group: '最上級職' },
-  { label: 'ワイズマン', group: '最上級職' },
-  { label: 'ヴァルキュリウム', group: '最上級職' },
-  { label: 'ザ・ブレイド', group: '神将職' },
-  { label: 'ジ・アプサラス', group: '神将職' },
-  { label: 'ジ・エターナル', group: '神将職' },
-  { label: 'ザ・ゴッドハンド', group: '神将職' },
-  { label: 'ザ・カラミティ', group: '神将職' },
-  { label: 'ザ・トライデント', group: '神将職' },
-  { label: 'ザ・キャバリアー', group: '神将職' },
-  { label: 'ジ・アヴァタール', group: '神将職' },
-];
+/** 以前のバージョンで保存された「1章」などの単体表記を最新の形式へ自動補正するマイグレーション関数 */
+export const migrateChapterValue = (rawChapter: string): string => {
+  if (!rawChapter) return '未開始';
+  // すでに '第1部 1章' 形式や '未開始' で一致していればそのまま返す
+  const exactMatch = CHAPTER_OPTIONS.find(
+    (opt) => toChapterValue(opt) === rawChapter,
+  );
+  if (exactMatch) {
+    return rawChapter;
+  }
+  // 旧形式（'1章' などグループなし）で保存されていた場合は最初に見つかったグループを補完
+  const labelOnlyMatch = CHAPTER_OPTIONS.find(
+    (opt) => opt.label === rawChapter,
+  );
+  if (labelOnlyMatch) {
+    return toChapterValue(labelOnlyMatch);
+  }
+  return rawChapter;
+};
+
+export const normalizeGrowthRates = (
+  raw?: Partial<Record<StatKey, number>>,
+  fallbackName?: string,
+): GrowthRateBlock => {
+  const base = fallbackName
+    ? getMasterUnitGrowthRates(fallbackName)
+    : undefined;
+  const result: GrowthRateBlock = { ...EMPTY_CLASS_GROWTH_RATES };
+
+  (Object.keys(EMPTY_CLASS_GROWTH_RATES) as StatKey[]).forEach((key) => {
+    const val = raw?.[key] ?? base?.[key] ?? 0;
+    result[key] = typeof val === 'number' && !Number.isNaN(val) ? val : 0;
+  });
+
+  return result;
+};
+
+export const getEffectiveMountGrowthRates = (
+  className = '',
+  mountedAnimal = '',
+): GrowthRateBlock => {
+  if (!mountedAnimal) return { ...EMPTY_CLASS_GROWTH_RATES };
+
+  const allowedCategories = getAllowedMountCategories(className);
+  if (allowedCategories) {
+    // 騎乗不可兵種なら補正0
+    if (allowedCategories.length === 0) {
+      return { ...EMPTY_CLASS_GROWTH_RATES };
+    }
+    // マスタ登録済みの動物で、現在の兵種で乗れないカテゴリなら補正0
+    const mountEntry = findMountMaster(mountedAnimal);
+    if (mountEntry && !allowedCategories.includes(mountEntry.category)) {
+      return { ...EMPTY_CLASS_GROWTH_RATES };
+    }
+  }
+
+  return getMountGrowthRates(mountedAnimal);
+};
+
+/** ユニット成長率 + 兵種成長率 + 騎乗動物成長率 = 現在の合算成長率 */
+export const getEffectiveGrowthRates = (
+  unitGrowth?: Partial<Record<StatKey, number>>,
+  className = '',
+  unitName = '',
+  mountedAnimal = '',
+): GrowthRateBlock => {
+  const uGrowth = normalizeGrowthRates(unitGrowth, unitName);
+  const cGrowth = getClassGrowthRates(className);
+  const mGrowth = getEffectiveMountGrowthRates(className, mountedAnimal);
+  const total: GrowthRateBlock = { ...EMPTY_CLASS_GROWTH_RATES };
+
+  (Object.keys(EMPTY_CLASS_GROWTH_RATES) as StatKey[]).forEach((key) => {
+    total[key] =
+      (uGrowth[key] ?? 0) + (cGrowth[key] ?? 0) + (mGrowth[key] ?? 0);
+  });
+
+  return total;
+};
 
 export const INITIAL_ROUTES: Record<RouteId, RouteSaveData> = {
   'Cai Path': {
