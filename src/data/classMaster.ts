@@ -1,10 +1,12 @@
 import type { GroupedOption } from '@/data/initialRoutes';
+import type { MountCategory } from '@/data/mountMaster';
 import type { GrowthRateBlock, StatKey, WeaponType } from '@/types/feStats';
 
 export interface ClassMasterEntry {
   name: string;
   group: string;
   usableWeapons?: WeaponType[];
+  allowedMountCategories?: MountCategory[];
   growthRates: GrowthRateBlock;
 }
 
@@ -1010,6 +1012,58 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
 const CLASS_MASTER_MAP = new Map<string, ClassMasterEntry>(
   CLASS_MASTER.map((entry) => [entry.name, entry]),
 );
+
+const SPECIAL_MOUNT_CATEGORIES_BY_CLASS: Record<string, MountCategory[]> = {
+  飛駝兵: ['飛駝'],
+  騎甲駝兵: ['飛駝'],
+  カラドリオス: ['飛駝'],
+  戦象兵: ['象'],
+  天翼兵: ['天馬'],
+  聖天翼兵: ['天馬'],
+  ドラグーン: ['飛竜'],
+  ドラゴンマスター: ['飛竜'],
+};
+
+/**
+ * 兵種名から配備可能な騎乗動物カテゴリ一覧を取得
+ * - 騎乗不可兵種: []
+ * - 自由入力（マスタ未登録）の兵種: undefined（制限なし）
+ */
+export const getAllowedMountCategories = (
+  className: string,
+): MountCategory[] | undefined => {
+  const trimmed = className.trim();
+  const entry = findClassMaster(trimmed);
+
+  // マスタ未登録の自由入力兵種は制限をかけない
+  if (!entry) return undefined;
+
+  if (entry.allowedMountCategories) {
+    return entry.allowedMountCategories;
+  }
+
+  if (SPECIAL_MOUNT_CATEGORIES_BY_CLASS[entry.name]) {
+    return SPECIAL_MOUNT_CATEGORIES_BY_CLASS[entry.name];
+  }
+
+  const weapons = entry.usableWeapons ?? [];
+  if (weapons.includes('riding')) {
+    return ['馬'];
+  }
+  if (weapons.includes('flying')) {
+    return ['天馬', '飛竜'];
+  }
+
+  return [];
+};
+
+/** 現在の兵種が騎乗動物を配備できるか */
+export const canClassMount = (className: string): boolean => {
+  const allowed = getAllowedMountCategories(className);
+  // マスタ未登録（undefined）は自由入力のため許可
+  if (!allowed) return true;
+  return allowed.length > 0;
+};
 
 /** Autocomplete 用のグループ付き兵種選択肢 */
 export const CLASS_NAME_OPTIONS: GroupedOption[] = CLASS_MASTER.map(

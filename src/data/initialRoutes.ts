@@ -1,7 +1,9 @@
 import {
   EMPTY_CLASS_GROWTH_RATES,
+  getAllowedMountCategories,
   getClassGrowthRates,
 } from '@/data/classMaster';
+import { findMountMaster, getMountGrowthRates } from '@/data/mountMaster';
 import { getMasterUnitGrowthRates } from '@/data/unitMaster';
 import type {
   GrowthRateBlock,
@@ -155,18 +157,43 @@ export const normalizeGrowthRates = (
   return result;
 };
 
-/** ユニット成長率 + 兵種成長率 = 現在の合算成長率 */
+export const getEffectiveMountGrowthRates = (
+  className = '',
+  mountedAnimal = '',
+): GrowthRateBlock => {
+  if (!mountedAnimal) return { ...EMPTY_CLASS_GROWTH_RATES };
+
+  const allowedCategories = getAllowedMountCategories(className);
+  if (allowedCategories) {
+    // 騎乗不可兵種なら補正0
+    if (allowedCategories.length === 0) {
+      return { ...EMPTY_CLASS_GROWTH_RATES };
+    }
+    // マスタ登録済みの動物で、現在の兵種で乗れないカテゴリなら補正0
+    const mountEntry = findMountMaster(mountedAnimal);
+    if (mountEntry && !allowedCategories.includes(mountEntry.category)) {
+      return { ...EMPTY_CLASS_GROWTH_RATES };
+    }
+  }
+
+  return getMountGrowthRates(mountedAnimal);
+};
+
+/** ユニット成長率 + 兵種成長率 + 騎乗動物成長率 = 現在の合算成長率 */
 export const getEffectiveGrowthRates = (
   unitGrowth?: Partial<Record<StatKey, number>>,
   className = '',
   unitName = '',
+  mountedAnimal = '',
 ): GrowthRateBlock => {
   const uGrowth = normalizeGrowthRates(unitGrowth, unitName);
   const cGrowth = getClassGrowthRates(className);
+  const mGrowth = getEffectiveMountGrowthRates(className, mountedAnimal);
   const total: GrowthRateBlock = { ...EMPTY_CLASS_GROWTH_RATES };
 
   (Object.keys(EMPTY_CLASS_GROWTH_RATES) as StatKey[]).forEach((key) => {
-    total[key] = (uGrowth[key] ?? 0) + (cGrowth[key] ?? 0);
+    total[key] =
+      (uGrowth[key] ?? 0) + (cGrowth[key] ?? 0) + (mGrowth[key] ?? 0);
   });
 
   return total;
