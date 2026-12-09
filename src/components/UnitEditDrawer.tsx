@@ -1,12 +1,16 @@
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import RemoveIcon from '@mui/icons-material/Remove';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import UndoIcon from '@mui/icons-material/Undo';
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   Autocomplete,
   Box,
   Button,
@@ -552,338 +556,452 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           )}
         </Paper>
 
-        {/* 現在ステータス直接調整 */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
-          現在ステータス微調整（ドーピング・クラスチェンジ時）
-        </Typography>
-        <Grid container spacing={1} sx={{ mb: 3 }}>
-          {STAT_LABELS.map(({ key, label }) => (
-            <Grid size={{ xs: 6 }} key={key}>
-              <Stack
-                direction="row"
-                sx={{
-                  px: 1,
-                  py: 0.5,
-                  borderRadius: 1,
-                  border: 1,
-                  borderColor: 'divider',
-                  bgcolor: 'background.default',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <Typography
-                  variant="body2"
-                  sx={{ fontWeight: 'bold', minWidth: 34 }}
-                >
-                  {label}
-                </Typography>
-                <Stack
-                  direction="row"
-                  spacing={0.25}
-                  sx={{ alignItems: 'center' }}
-                >
-                  <IconButton
-                    size="small"
-                    onClick={() => handleDirectStatChange(key, -1)}
-                    sx={{ p: 0.25 }}
-                  >
-                    <RemoveIcon fontSize="inherit" />
-                  </IconButton>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontWeight: 'bold',
-                      minWidth: 24,
-                      textAlign: 'center',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {draft.stats[key]}
-                  </Typography>
-                  <IconButton
-                    size="small"
-                    onClick={() => handleDirectStatChange(key, 1)}
-                    sx={{ p: 0.25 }}
-                  >
-                    <AddIcon fontSize="inherit" />
-                  </IconButton>
-                </Stack>
-              </Stack>
-            </Grid>
-          ))}
-        </Grid>
-
-        {/* 技能ランク入力 */}
-        <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
-          技能レベル
-        </Typography>
-        <Grid container spacing={1} sx={{ mb: 3 }}>
-          {WEAPON_TYPES.map(({ key, label }) => {
-            const currentRank = draft.skills?.[key] ?? '-';
-            const isActive = currentRank !== '-';
-
-            return (
-              <Grid size={{ xs: 6 }} key={key}>
-                <Paper
-                  variant="outlined"
-                  sx={{
-                    p: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    bgcolor: isActive
-                      ? 'background.paper'
-                      : 'action.disabledBackground',
-                  }}
-                >
-                  <Typography
-                    variant="body2"
-                    sx={{ fontWeight: isActive ? 'bold' : 'normal' }}
-                  >
-                    {label}
-                  </Typography>
-
+        {/* ステータス微調整＆技能レベル */}
+        <Accordion
+          defaultExpanded={false}
+          disableGutters
+          variant="outlined"
+          sx={{ mb: 1.5 }}
+        >
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+              ステータス微調整・技能レベル
+            </Typography>
+          </AccordionSummary>
+          <AccordionDetails>
+            {/* 現在ステータス直接調整 */}
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontWeight: 'bold', display: 'block', mb: 1 }}
+            >
+              現在ステータス微調整（ドーピング・クラスチェンジ時）
+            </Typography>
+            <Grid container spacing={1} sx={{ mb: 2.5 }}>
+              {STAT_LABELS.map(({ key, label }) => (
+                <Grid size={{ xs: 6 }} key={key}>
                   <Stack
                     direction="row"
-                    spacing={0.5}
-                    sx={{ alignItems: 'center' }}
+                    sx={{
+                      px: 1,
+                      py: 0.5,
+                      borderRadius: 1,
+                      border: 1,
+                      borderColor: 'divider',
+                      bgcolor: 'background.default',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
                   >
-                    <TextField
-                      select
-                      size="small"
-                      value={currentRank}
-                      onChange={(e) =>
-                        handleSkillChange(key, e.target.value as SkillRank)
-                      }
-                      slotProps={{ select: { native: true } }}
-                      sx={{ width: 64 }}
+                    <Typography
+                      variant="body2"
+                      sx={{ fontWeight: 'bold', minWidth: 34 }}
                     >
-                      {SKILL_RANKS.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </TextField>
-
-                    <IconButton
-                      size="small"
-                      color="primary"
-                      disabled={currentRank === 'S'}
-                      onClick={() => handleSkillStepUp(key)}
-                      title="ランクを1つ上げる"
-                    >
-                      <KeyboardArrowUpIcon fontSize="small" />
-                    </IconButton>
-                  </Stack>
-                </Paper>
-              </Grid>
-            );
-          })}
-        </Grid>
-
-        {/* 育成メモ */}
-        <TextField
-          label="育成方針・スキルメモ"
-          multiline
-          rows={2}
-          fullWidth
-          value={draft.memo}
-          onChange={(e) => handleFieldChange('memo', e.target.value)}
-          sx={{ mb: 3 }}
-        />
-
-        {/* 成長履歴 */}
-        {draft.levelUpLogs.length > 0 && (
-          <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 'bold', mb: 1 }}>
-              レベルアップ履歴
-            </Typography>
-            <Stack spacing={1}>
-              {draft.levelUpLogs.map((log) => {
-                const gainEntries = (
-                  Object.entries(log.gains) as [StatKey, number][]
-                ).filter(([, val]) => val && val > 0);
-                const statLabelMap = Object.fromEntries(
-                  STAT_LABELS.map(({ key, label }) => [key, label]),
-                );
-
-                return (
-                  <Paper key={log.id} variant="outlined" sx={{ p: 1.25 }}>
+                      {label}
+                    </Typography>
                     <Stack
                       direction="row"
-                      spacing={1}
-                      sx={{
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        mb: 0.5,
-                      }}
-                      useFlexGap
+                      spacing={0.25}
+                      sx={{ alignItems: 'center' }}
                     >
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{ alignItems: 'center' }}
+                      <IconButton
+                        size="small"
+                        onClick={() => handleDirectStatChange(key, -1)}
+                        sx={{ p: 0.25 }}
                       >
-                        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                          Lv.{log.fromLevel} → Lv.{log.toLevel}
-                        </Typography>
-                        {log.chapter && (
-                          <Chip
-                            label={log.chapter}
-                            size="small"
-                            variant="outlined"
-                            sx={{
-                              height: 20,
-                              fontSize: '0.7rem',
-                              fontWeight: 'bold',
-                            }}
-                          />
-                        )}
-                      </Stack>
+                        <RemoveIcon fontSize="inherit" />
+                      </IconButton>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 'bold',
+                          minWidth: 24,
+                          textAlign: 'center',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {draft.stats[key]}
+                      </Typography>
+                      <IconButton
+                        size="small"
+                        onClick={() => handleDirectStatChange(key, 1)}
+                        sx={{ p: 0.25 }}
+                      >
+                        <AddIcon fontSize="inherit" />
+                      </IconButton>
+                    </Stack>
+                  </Stack>
+                </Grid>
+              ))}
+            </Grid>
+
+            {/* 技能ランク入力 */}
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ fontWeight: 'bold', display: 'block', mb: 1 }}
+            >
+              技能レベル
+            </Typography>
+            <Grid container spacing={1}>
+              {WEAPON_TYPES.map(({ key, label }) => {
+                const currentRank = draft.skills?.[key] ?? '-';
+                const isActive = currentRank !== '-';
+
+                return (
+                  <Grid size={{ xs: 6 }} key={key}>
+                    <Paper
+                      variant="outlined"
+                      sx={{
+                        p: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        bgcolor: isActive
+                          ? 'background.paper'
+                          : 'action.disabledBackground',
+                      }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{ fontWeight: isActive ? 'bold' : 'normal' }}
+                      >
+                        {label}
+                      </Typography>
+
                       <Stack
                         direction="row"
                         spacing={0.5}
                         sx={{ alignItems: 'center' }}
                       >
+                        <TextField
+                          select
+                          size="small"
+                          value={currentRank}
+                          onChange={(e) =>
+                            handleSkillChange(key, e.target.value as SkillRank)
+                          }
+                          slotProps={{ select: { native: true } }}
+                          sx={{ width: 64 }}
+                        >
+                          {SKILL_RANKS.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </TextField>
+
+                        <IconButton
+                          size="small"
+                          color="primary"
+                          disabled={currentRank === 'S'}
+                          onClick={() => handleSkillStepUp(key)}
+                          title="ランクを1つ上げる"
+                        >
+                          <KeyboardArrowUpIcon fontSize="small" />
+                        </IconButton>
+                      </Stack>
+                    </Paper>
+                  </Grid>
+                );
+              })}
+            </Grid>
+          </AccordionDetails>
+        </Accordion>
+
+        {/* 育成メモ */}
+        <Accordion
+          defaultExpanded={false}
+          disableGutters
+          variant="outlined"
+          sx={{ mb: 1.5 }}
+        >
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                育成方針・スキルメモ
+              </Typography>
+              {draft.memo.trim() && (
+                <Chip
+                  label="記入済み"
+                  size="small"
+                  color="info"
+                  variant="outlined"
+                  sx={{ height: 20, fontSize: '0.7rem' }}
+                />
+              )}
+            </Stack>
+          </AccordionSummary>
+          <AccordionDetails>
+            <TextField
+              label="育成方針・スキルメモ"
+              multiline
+              rows={3}
+              fullWidth
+              value={draft.memo}
+              onChange={(e) => handleFieldChange('memo', e.target.value)}
+            />
+          </AccordionDetails>
+        </Accordion>
+
+        {/* 育成履歴（レベルアップ＆兵種変更） */}
+        {(draft.levelUpLogs.length > 0 ||
+          (draft.classChangeLogs ?? []).length > 0) && (
+          <Accordion
+            defaultExpanded={false}
+            disableGutters
+            variant="outlined"
+            sx={{ mb: 2 }}
+          >
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: 'center', flexWrap: 'wrap' }}
+                useFlexGap
+              >
+                <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                  育成履歴
+                </Typography>
+                <Chip
+                  label={`Lv ${draft.levelUpLogs.length}件`}
+                  size="small"
+                  variant="outlined"
+                  sx={{ height: 20, fontSize: '0.7rem' }}
+                />
+                {(draft.classChangeLogs ?? []).length > 0 && (
+                  <Chip
+                    label={`兵種 ${draft.classChangeLogs?.length}件`}
+                    size="small"
+                    color="secondary"
+                    variant="outlined"
+                    sx={{ height: 20, fontSize: '0.7rem' }}
+                  />
+                )}
+              </Stack>
+            </AccordionSummary>
+            <AccordionDetails>
+              {/* レベルアップ履歴 */}
+              {draft.levelUpLogs.length > 0 && (
+                <Box
+                  sx={{
+                    mb: (draft.classChangeLogs ?? []).length > 0 ? 2.5 : 0,
+                  }}
+                >
+                  <Typography
+                    variant="subtitle2"
+                    sx={{ fontWeight: 'bold', mb: 1 }}
+                  >
+                    レベルアップ履歴
+                  </Typography>
+                  <Stack spacing={1}>
+                    {draft.levelUpLogs.map((log) => {
+                      const gainEntries = (
+                        Object.entries(log.gains) as [StatKey, number][]
+                      ).filter(([, val]) => val && val > 0);
+                      const statLabelMap = Object.fromEntries(
+                        STAT_LABELS.map(({ key, label }) => [key, label]),
+                      );
+
+                      return (
+                        <Paper key={log.id} variant="outlined" sx={{ p: 1.25 }}>
+                          <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={{
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              flexWrap: 'wrap',
+                              mb: 0.5,
+                            }}
+                            useFlexGap
+                          >
+                            <Stack
+                              direction="row"
+                              spacing={1}
+                              sx={{ alignItems: 'center' }}
+                            >
+                              <Typography
+                                variant="body2"
+                                sx={{ fontWeight: 'bold' }}
+                              >
+                                Lv.{log.fromLevel} → Lv.{log.toLevel}
+                              </Typography>
+                              {log.chapter && (
+                                <Chip
+                                  label={log.chapter}
+                                  size="small"
+                                  variant="outlined"
+                                  sx={{
+                                    height: 20,
+                                    fontSize: '0.7rem',
+                                    fontWeight: 'bold',
+                                  }}
+                                />
+                              )}
+                            </Stack>
+                            <Stack
+                              direction="row"
+                              spacing={0.5}
+                              sx={{ alignItems: 'center' }}
+                            >
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                              >
+                                {log.timestamp}
+                              </Typography>
+                              <IconButton
+                                size="small"
+                                color="default"
+                                aria-label="このレベルアップ履歴を削除"
+                                onClick={() => handleDeleteLevelUpLog(log.id)}
+                                sx={{ p: 0.25 }}
+                              >
+                                <DeleteOutlineIcon fontSize="small" />
+                              </IconButton>
+                            </Stack>
+                          </Stack>
+
+                          <Typography variant="caption" color="text.secondary">
+                            {gainEntries.length > 0
+                              ? gainEntries
+                                  .map(
+                                    ([key, val]) =>
+                                      `${statLabelMap[key] ?? key}+${val}`,
+                                  )
+                                  .join(' / ')
+                              : '上昇なし（0ピン）'}
+                          </Typography>
+                        </Paper>
+                      );
+                    })}
+                  </Stack>
+                </Box>
+              )}
+
+              {/* 兵種変更履歴 */}
+              {(draft.classChangeLogs ?? []).length > 0 && (
+                <Box>
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    sx={{
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      mb: 1,
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      sx={{ alignItems: 'center' }}
+                    >
+                      <SwapHorizIcon fontSize="small" color="secondary" />
+                      <Typography
+                        variant="subtitle2"
+                        sx={{ fontWeight: 'bold' }}
+                      >
+                        兵種変更履歴
+                      </Typography>
+                    </Stack>
+                    <Button
+                      size="small"
+                      variant="text"
+                      color="warning"
+                      startIcon={<UndoIcon fontSize="small" />}
+                      onClick={handleUndoLastClassChange}
+                      sx={{ py: 0, minHeight: 24, fontSize: '0.75rem' }}
+                    >
+                      直前を取り消す
+                    </Button>
+                  </Stack>
+                  <Stack spacing={1}>
+                    {(draft.classChangeLogs ?? []).map((log) => (
+                      <Paper key={log.id} variant="outlined" sx={{ p: 1.25 }}>
+                        <Stack
+                          direction="row"
+                          spacing={1}
+                          sx={{
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            mb: 0.5,
+                          }}
+                          useFlexGap
+                        >
+                          <Stack
+                            direction="row"
+                            spacing={1}
+                            sx={{ alignItems: 'center' }}
+                          >
+                            <Typography
+                              variant="body2"
+                              sx={{ fontWeight: 'bold' }}
+                            >
+                              {log.fromClass} → {log.toClass}
+                            </Typography>
+                            {log.chapter && (
+                              <Chip
+                                label={log.chapter}
+                                size="small"
+                                variant="outlined"
+                                sx={{
+                                  height: 20,
+                                  fontSize: '0.7rem',
+                                  fontWeight: 'bold',
+                                }}
+                              />
+                            )}
+                          </Stack>
+                          <Stack
+                            direction="row"
+                            spacing={0.5}
+                            sx={{ alignItems: 'center' }}
+                          >
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              Lv.{log.level}
+                            </Typography>
+                            <IconButton
+                              size="small"
+                              color="default"
+                              aria-label="この兵種変更履歴を削除"
+                              onClick={() => handleDeleteClassChangeLog(log.id)}
+                              sx={{ p: 0.25 }}
+                            >
+                              <DeleteOutlineIcon fontSize="small" />
+                            </IconButton>
+                          </Stack>
+                        </Stack>
                         <Typography variant="caption" color="text.secondary">
                           {log.timestamp}
                         </Typography>
-                        <IconButton
-                          size="small"
-                          color="default"
-                          aria-label="このレベルアップ履歴を削除"
-                          onClick={() => handleDeleteLevelUpLog(log.id)}
-                          sx={{ p: 0.25 }}
-                        >
-                          <DeleteOutlineIcon fontSize="small" />
-                        </IconButton>
-                      </Stack>
-                    </Stack>
+                      </Paper>
+                    ))}
+                  </Stack>
+                </Box>
+              )}
+            </AccordionDetails>
+          </Accordion>
+        )}
 
-                    <Typography variant="caption" color="text.secondary">
-                      {gainEntries.length > 0
-                        ? gainEntries
-                            .map(
-                              ([key, val]) =>
-                                `${statLabelMap[key] ?? key}+${val}`,
-                            )
-                            .join(' / ')
-                        : '上昇なし（0ピン）'}
-                    </Typography>
-                  </Paper>
-                );
-              })}
-            </Stack>
-          </Box>
+        {onDelete && (
+          <>
+            <Divider sx={{ my: 2 }} />
+            <Button
+              fullWidth
+              variant="outlined"
+              color="error"
+              onClick={() => onDelete(draft)}
+            >
+              このユニットを削除
+            </Button>
+          </>
         )}
       </Box>
-
-      {(draft.classChangeLogs ?? []).length > 0 && (
-        <Box sx={{ mb: 3 }}>
-          <Stack
-            direction="row"
-            spacing={0.75}
-            sx={{
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              mb: 1,
-            }}
-          >
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-              <SwapHorizIcon fontSize="small" color="secondary" />
-              <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-                兵種変更履歴
-              </Typography>
-            </Stack>
-            <Button
-              size="small"
-              variant="text"
-              color="warning"
-              startIcon={<UndoIcon fontSize="small" />}
-              onClick={handleUndoLastClassChange}
-              sx={{ py: 0, minHeight: 24, fontSize: '0.75rem' }}
-            >
-              直前を取り消す
-            </Button>
-          </Stack>
-          <Stack spacing={1}>
-            {(draft.classChangeLogs ?? []).map((log) => (
-              <Paper key={log.id} variant="outlined" sx={{ p: 1.25 }}>
-                <Stack
-                  direction="row"
-                  spacing={1}
-                  sx={{
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    mb: 0.5,
-                  }}
-                  useFlexGap
-                >
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{ alignItems: 'center' }}
-                  >
-                    <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
-                      {log.fromClass} → {log.toClass}
-                    </Typography>
-                    {log.chapter && (
-                      <Chip
-                        label={log.chapter}
-                        size="small"
-                        variant="outlined"
-                        sx={{
-                          height: 20,
-                          fontSize: '0.7rem',
-                          fontWeight: 'bold',
-                        }}
-                      />
-                    )}
-                  </Stack>
-                  <Stack
-                    direction="row"
-                    spacing={0.5}
-                    sx={{ alignItems: 'center' }}
-                  >
-                    <Typography variant="caption" color="text.secondary">
-                      Lv.{log.level}
-                    </Typography>
-                    <IconButton
-                      size="small"
-                      color="default"
-                      aria-label="この兵種変更履歴を削除"
-                      onClick={() => handleDeleteClassChangeLog(log.id)}
-                      sx={{ p: 0.25 }}
-                    >
-                      <DeleteOutlineIcon fontSize="small" />
-                    </IconButton>
-                  </Stack>
-                </Stack>
-                <Typography variant="caption" color="text.secondary">
-                  {log.timestamp}
-                </Typography>
-              </Paper>
-            ))}
-          </Stack>
-        </Box>
-      )}
-
-      {onDelete && (
-        <>
-          <Divider sx={{ my: 3 }} />
-          <Button
-            fullWidth
-            variant="outlined"
-            color="error"
-            onClick={() => onDelete(draft)}
-          >
-            このユニットを削除
-          </Button>
-        </>
-      )}
     </Drawer>
   );
 };
