@@ -48,7 +48,6 @@ import {
 } from '@/data/initialRoutes';
 import {
   findMountMaster,
-  getMountGrowthRates,
   MOUNT_NAME_OPTIONS,
   type MountCategory,
 } from '@/data/mountMaster';
