@@ -117,6 +117,9 @@ const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
               ...(u.skills ?? {}),
             },
             levelUpLogs: Array.isArray(u.levelUpLogs) ? u.levelUpLogs : [],
+            classChangeLogs: Array.isArray(u.classChangeLogs)
+              ? u.classChangeLogs
+              : [],
             memo: typeof u.memo === 'string' ? u.memo : '',
           }))
       : structuredClone(baseRoute.units);
@@ -847,6 +850,7 @@ export const StatTrackerApp: React.FC = () => {
       <UnitEditDrawer
         unit={editingUnit}
         open={Boolean(editingUnit)}
+        currentChapter={currentRoute.chapter}
         onClose={() => setEditingUnitId(null)}
         onSave={handleSaveUnit}
         onDelete={(unitToDelete) => setDeletingUnit(unitToDelete)}

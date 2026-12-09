@@ -2,6 +2,7 @@ import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import RemoveIcon from '@mui/icons-material/Remove';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import UndoIcon from '@mui/icons-material/Undo';
 import {
@@ -32,6 +33,8 @@ import {
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
 import type {
+  ClassChangeLog,
+  LevelUpLog,
   SkillRank,
   StatBlock,
   StatKey,
@@ -42,14 +45,16 @@ import type {
 interface UnitEditDrawerProps {
   unit: UnitRecord | null;
   open: boolean;
+  currentChapter: string;
   onClose: () => void;
-  onSave: (updated: UnitRecord) => void;
-  onDelete?: (unit: UnitRecord) => void;
+  onSave: (updatedUnit: UnitRecord) => void;
+  onDelete: (unit: UnitRecord) => void;
 }
 
 export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   unit,
   open,
+  currentChapter,
   onClose,
   onSave,
   onDelete,
@@ -57,6 +62,9 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   const [draft, setDraft] = useState<UnitRecord | null>(null);
   const [levelInput, setLevelInput] = useState<string>('1');
   const [pendingGains, setPendingGains] = useState<Partial<StatBlock>>({});
+  const [classInputValue, setClassInputValue] = useState<string>(
+    draft?.className || "",
+  );
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -69,6 +77,10 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
       setPendingGains({});
     }
   }, [unit]);
+
+  useEffect(() => {
+    setClassInputValue(draft?.className || "");
+  }, [draft?.unitId, draft?.className]);
 
   if (!draft) return null;
 
@@ -121,20 +133,24 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
 
   const applyLevelUp = () => {
     const nextStats = { ...draft.stats };
+    const gains: Partial<Record<StatKey, number>> = {};
+
     (Object.keys(pendingGains) as StatKey[]).forEach((key) => {
-      nextStats[key] += pendingGains[key] ?? 0;
+      const gain = pendingGains[key] ?? 0;
+      if (gain > 0) {
+        gains[key] = gain;
+        nextStats[key] += gain;
+      }
     });
 
     const nextLevel = draft.level + 1;
-    const newLog = {
+    const newLog: LevelUpLog = {
       id: crypto.randomUUID(),
       fromLevel: draft.level,
       toLevel: nextLevel,
-      gains: pendingGains,
-      createdAt: new Date().toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      gains,
+      chapter: currentChapter || undefined,
+      timestamp: new Date().toLocaleString('ja-JP'),
     };
 
     const updated: UnitRecord = {
@@ -213,6 +229,35 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
 
     setDraft(updated);
     setLevelInput(String(revertedLevel));
+    onSave(updated);
+  };
+
+  const commitClassChange = (nextClassName: string) => {
+    const trimmed = nextClassName.trim();
+    if (!trimmed || trimmed === draft.className) {
+      if (trimmed !== draft.className) {
+        handleFieldChange('className', nextClassName);
+      }
+      return;
+    }
+
+    const prevLogs = draft.classChangeLogs ?? [];
+    const newChangeLog: ClassChangeLog = {
+      id: crypto.randomUUID(),
+      level: draft.level,
+      fromClass: draft.className || '未設定',
+      toClass: trimmed,
+      chapter: currentChapter || undefined,
+      timestamp: new Date().toLocaleString('ja-JP'),
+    };
+
+    const updated: UnitRecord = {
+      ...draft,
+      className: trimmed,
+      classChangeLogs: [newChangeLog, ...prevLogs],
+    };
+
+    setDraft(updated);
     onSave(updated);
   };
 
@@ -320,23 +365,42 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                   (opt) => opt.label === draft.className,
                 ) ?? draft.className
               }
+              inputValue={classInputValue}
               onChange={(_, newValue) => {
                 if (!newValue) {
+                  setClassInputValue('');
                   handleFieldChange('className', '');
                   return;
                 }
                 const nextClass =
                   typeof newValue === 'string' ? newValue : newValue.label;
-                handleFieldChange('className', nextClass);
+                setClassInputValue(nextClass);
+                commitClassChange(nextClass);
               }}
               onInputChange={(_, newInputValue, reason) => {
                 if (reason === 'input' || reason === 'clear') {
-                  handleFieldChange('className', newInputValue);
+                  setClassInputValue(newInputValue);
                 }
               }}
-              renderInput={(params) => (
-                <TextField {...params} label="兵種 (クラス)" />
-              )}
+              renderInput={(params) => {
+                const existingOnBlur = params.slotProps?.htmlInput?.onBlur;
+                return (
+                  <TextField
+                    {...params}
+                    label="兵種 (クラス)"
+                    slotProps={{
+                      ...params.slotProps,
+                      htmlInput: {
+                        ...params.slotProps?.htmlInput,
+                        onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+                          existingOnBlur?.(e);
+                          commitClassChange(classInputValue);
+                        },
+                      },
+                    }}
+                  />
+                );
+              }}
             />
           </Stack>
 
@@ -598,43 +662,130 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
               レベルアップ履歴
             </Typography>
             <Stack spacing={1}>
-              {draft.levelUpLogs.map((log) => (
-                <Paper key={log.id} variant="outlined" sx={{ p: 1 }}>
-                  <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
-                    Lv.{log.fromLevel} → Lv.{log.toLevel}
-                  </Typography>
-                  <Box
-                    sx={{
-                      mt: 0.5,
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      gap: 0.5,
-                    }}
-                  >
-                    {Object.entries(log.gains).length === 0 ? (
-                      <Chip label="無音 (0ピン)" size="small" />
-                    ) : (
-                      Object.entries(log.gains).map(([k, v]) => {
-                        const label =
-                          STAT_LABELS.find((s) => s.key === k)?.label ?? k;
-                        return (
+              {draft.levelUpLogs.map((log) => {
+                const gainEntries = (
+                  Object.entries(log.gains) as [StatKey, number][]
+                ).filter(([, val]) => val && val > 0);
+                const statLabelMap = Object.fromEntries(
+                  STAT_LABELS.map(({ key, label }) => [key, label]),
+                );
+
+                return (
+                  <Paper key={log.id} variant="outlined" sx={{ p: 1.25 }}>
+                    <Stack
+                      direction="row"
+                      spacing={1}
+                      sx={{
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        mb: 0.5,
+                      }}
+                      useFlexGap
+                    >
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ alignItems: 'center' }}
+                      >
+                        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+                          Lv.{log.fromLevel} → Lv.{log.toLevel}
+                        </Typography>
+                        {log.chapter && (
                           <Chip
-                            key={k}
-                            label={`${label}+${v}`}
+                            label={log.chapter}
                             size="small"
-                            color="success"
                             variant="outlined"
+                            sx={{
+                              height: 20,
+                              fontSize: '0.7rem',
+                              fontWeight: 'bold',
+                            }}
                           />
-                        );
-                      })
-                    )}
-                  </Box>
-                </Paper>
-              ))}
+                        )}
+                      </Stack>
+                      <Typography variant="caption" color="text.secondary">
+                        {log.timestamp}
+                      </Typography>
+                    </Stack>
+
+                    <Typography variant="caption" color="text.secondary">
+                      {gainEntries.length > 0
+                        ? gainEntries
+                            .map(
+                              ([key, val]) =>
+                                `${statLabelMap[key] ?? key}+${val}`,
+                            )
+                            .join(' / ')
+                        : '上昇なし（0ピン）'}
+                    </Typography>
+                  </Paper>
+                );
+              })}
             </Stack>
           </Box>
         )}
       </Box>
+
+      {(draft.classChangeLogs ?? []).length > 0 && (
+        <Box sx={{ mb: 3 }}>
+          <Stack
+            direction="row"
+            spacing={0.75}
+            sx={{ alignItems: 'center', mb: 1 }}
+          >
+            <SwapHorizIcon fontSize="small" color="secondary" />
+            <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+              兵種変更履歴
+            </Typography>
+          </Stack>
+          <Stack spacing={1}>
+            {(draft.classChangeLogs ?? []).map((log) => (
+              <Paper key={log.id} variant="outlined" sx={{ p: 1.25 }}>
+                <Stack
+                  direction="row"
+                  spacing={1}
+                  sx={{
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    mb: 0.5,
+                  }}
+                  useFlexGap
+                >
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    sx={{ alignItems: 'center' }}
+                  >
+                    <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+                      {log.fromClass} → {log.toClass}
+                    </Typography>
+                    {log.chapter && (
+                      <Chip
+                        label={log.chapter}
+                        size="small"
+                        variant="outlined"
+                        sx={{
+                          height: 20,
+                          fontSize: '0.7rem',
+                          fontWeight: 'bold',
+                        }}
+                      />
+                    )}
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary">
+                    Lv.{log.level}
+                  </Typography>
+                </Stack>
+                <Typography variant="caption" color="text.secondary">
+                  {log.timestamp}
+                </Typography>
+              </Paper>
+            ))}
+          </Stack>
+        </Box>
+      )}
       {onDelete && (
         <>
           <Divider sx={{ my: 3 }} />
