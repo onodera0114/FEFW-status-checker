@@ -46,12 +46,13 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MobileUnitCard } from '@/components/MobileUnitCard';
 import { UnitEditDrawer } from '@/components/UnitEditDrawer';
-import type { GroupedOption } from '@/data/initialRoutes';
 import {
   CHAPTER_OPTIONS,
   DEFAULT_SKILLS,
   INITIAL_ROUTES,
+  migrateChapterValue,
   STAT_LABELS,
+  toChapterValue,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
 import type {
@@ -116,6 +117,9 @@ const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
               ...(u.skills ?? {}),
             },
             levelUpLogs: Array.isArray(u.levelUpLogs) ? u.levelUpLogs : [],
+            classChangeLogs: Array.isArray(u.classChangeLogs)
+              ? u.classChangeLogs
+              : [],
             memo: typeof u.memo === 'string' ? u.memo : '',
           }))
       : structuredClone(baseRoute.units);
@@ -132,7 +136,7 @@ const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
           : baseRoute.themeColor,
       chapter:
         typeof savedRoute.chapter === 'string' && savedRoute.chapter
-          ? savedRoute.chapter
+          ? migrateChapterValue(savedRoute.chapter)
           : baseRoute.chapter,
       units,
     };
@@ -210,27 +214,33 @@ export const StatTrackerApp: React.FC = () => {
   );
 
   const groupedChapterItems = useMemo(() => {
-    const options: GroupedOption[] = CHAPTER_OPTIONS.some(
-      (opt) => opt.label === currentRoute.chapter,
-    )
-      ? CHAPTER_OPTIONS
-      : [
-          { label: currentRoute.chapter, group: 'カスタム' },
-          ...CHAPTER_OPTIONS,
-        ];
+    const validValues = new Set(CHAPTER_OPTIONS.map(toChapterValue));
+    const hasCurrent = validValues.has(currentRoute.chapter);
 
-    const groups = Array.from(new Set(options.map((opt) => opt.group)));
-
-    return groups.flatMap((groupName) => [
+    const groups = Array.from(new Set(CHAPTER_OPTIONS.map((opt) => opt.group)));
+    const items = groups.flatMap((groupName) => [
       <ListSubheader key={`header-${groupName}`}>{groupName}</ListSubheader>,
-      ...options
-        .filter((opt) => opt.group === groupName)
-        .map((opt) => (
-          <MenuItem key={opt.label} value={opt.label}>
+      ...CHAPTER_OPTIONS.filter((opt) => opt.group === groupName).map((opt) => {
+        const value = toChapterValue(opt);
+        return (
+          <MenuItem key={value} value={value}>
             {opt.label}
           </MenuItem>
-        )),
+        );
+      }),
     ]);
+
+    if (!hasCurrent && currentRoute.chapter) {
+      return [
+        <ListSubheader key="header-custom">カスタム</ListSubheader>,
+        <MenuItem key={currentRoute.chapter} value={currentRoute.chapter}>
+          {currentRoute.chapter}
+        </MenuItem>,
+        ...items,
+      ];
+    }
+
+    return items;
   }, [currentRoute.chapter]);
 
   const editingUnit =
@@ -360,7 +370,7 @@ export const StatTrackerApp: React.FC = () => {
       'Dietrich Path',
       'Theodora Path',
       'Leda Path',
-      'Door of Destiny Path'
+      'Door of Destiny Path',
     ];
 
     return requiredRouteIds.every((id) => {
@@ -504,7 +514,7 @@ export const StatTrackerApp: React.FC = () => {
               bgcolor: 'rgba(255,255,255,0.2)',
               color: 'white',
               fontWeight: 'bold',
-              maxWidth: isMobile ? 120 : 'none',
+              maxWidth: isMobile ? 160 : 'none',
             }}
           />
         </Toolbar>
@@ -547,12 +557,13 @@ export const StatTrackerApp: React.FC = () => {
               sx={{ alignItems: 'center', flexWrap: 'wrap' }}
               useFlexGap
             >
-              <FormControl size="small" sx={{ minWidth: 140 }}>
+              <FormControl size="small" sx={{ minWidth: 165 }}>
                 <InputLabel id="current-chapter-label">現在の章</InputLabel>
                 <Select
                   labelId="current-chapter-label"
                   label="現在の章"
                   value={currentRoute.chapter}
+                  renderValue={(selected) => selected}
                   onChange={(e) => handleChapterChange(e.target.value)}
                 >
                   {groupedChapterItems}
@@ -839,6 +850,7 @@ export const StatTrackerApp: React.FC = () => {
       <UnitEditDrawer
         unit={editingUnit}
         open={Boolean(editingUnit)}
+        currentChapter={currentRoute.chapter}
         onClose={() => setEditingUnitId(null)}
         onSave={handleSaveUnit}
         onDelete={(unitToDelete) => setDeletingUnit(unitToDelete)}

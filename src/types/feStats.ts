@@ -53,8 +53,18 @@ export interface LevelUpLog {
   id: string;
   fromLevel: number;
   toLevel: number;
-  gains: Partial<StatBlock>;
-  createdAt: string;
+  gains: Partial<Record<StatKey, number>>;
+  chapter?: string;
+  timestamp: string;
+}
+
+export interface ClassChangeLog {
+  id: string;
+  level: number;
+  fromClass: string;
+  toClass: string;
+  chapter?: string;
+  timestamp: string;
 }
 
 export interface UnitRecord {
@@ -63,8 +73,9 @@ export interface UnitRecord {
   className: string;
   level: number;
   stats: StatBlock;
-  skills: UnitSkills;
+  skills: Record<WeaponType, SkillRank>;
   levelUpLogs: LevelUpLog[];
+  classChangeLogs?: ClassChangeLog[];
   memo: string;
 }
 

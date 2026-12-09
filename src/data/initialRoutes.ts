@@ -104,6 +104,34 @@ export const CHAPTER_OPTIONS: GroupedOption[] = [
   { label: 'クリア時点', group: '第3部  救世主編' },
 ];
 
+/** 保存・一意識別用の値を生成（例: { group: '第1部', label: '1章' } -> '第1部 1章'） */
+export const toChapterValue = (option: GroupedOption): string => {
+  if (option.group === '進行状況') {
+    return option.label;
+  }
+  return `${option.group} ${option.label}`;
+};
+
+/** 以前のバージョンで保存された「1章」などの単体表記を最新の形式へ自動補正するマイグレーション関数 */
+export const migrateChapterValue = (rawChapter: string): string => {
+  if (!rawChapter) return '未開始';
+  // すでに '第1部 1章' 形式や '未開始' で一致していればそのまま返す
+  const exactMatch = CHAPTER_OPTIONS.find(
+    (opt) => toChapterValue(opt) === rawChapter,
+  );
+  if (exactMatch) {
+    return rawChapter;
+  }
+  // 旧形式（'1章' などグループなし）で保存されていた場合は最初に見つかったグループを補完
+  const labelOnlyMatch = CHAPTER_OPTIONS.find(
+    (opt) => opt.label === rawChapter,
+  );
+  if (labelOnlyMatch) {
+    return toChapterValue(labelOnlyMatch);
+  }
+  return rawChapter;
+};
+
 export const UNIT_NAME_OPTIONS: GroupedOption[] = [
   // 例：各クラン（所属グループ）ごとのユニット候補
   { label: '救世主', group: '救世主軍' },
