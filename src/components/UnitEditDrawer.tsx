@@ -1,5 +1,6 @@
 import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import RemoveIcon from '@mui/icons-material/Remove';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
@@ -63,7 +64,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   const [levelInput, setLevelInput] = useState<string>('1');
   const [pendingGains, setPendingGains] = useState<Partial<StatBlock>>({});
   const [classInputValue, setClassInputValue] = useState<string>(
-    draft?.className || "",
+    draft?.className || '',
   );
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -79,8 +80,8 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   }, [unit]);
 
   useEffect(() => {
-    setClassInputValue(draft?.className || "");
-  }, [draft?.unitId, draft?.className]);
+    setClassInputValue(draft?.className || '');
+  }, [draft?.className]);
 
   if (!draft) return null;
 
@@ -257,6 +258,43 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
       classChangeLogs: [newChangeLog, ...prevLogs],
     };
 
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleUndoLastClassChange = () => {
+    const logs = draft.classChangeLogs ?? [];
+    if (logs.length === 0) return;
+
+    const [latestLog, ...remainingLogs] = logs;
+    const revertedClass = latestLog.fromClass || '';
+
+    const updated: UnitRecord = {
+      ...draft,
+      className: revertedClass,
+      classChangeLogs: remainingLogs,
+    };
+
+    setDraft(updated);
+    setClassInputValue(revertedClass);
+    onSave(updated);
+  };
+
+  const handleDeleteLevelUpLog = (logId: string) => {
+    const updated: UnitRecord = {
+      ...draft,
+      levelUpLogs: draft.levelUpLogs.filter((log) => log.id !== logId),
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleDeleteClassChangeLog = (logId: string) => {
+    const logs = draft.classChangeLogs ?? [];
+    const updated: UnitRecord = {
+      ...draft,
+      classChangeLogs: logs.filter((log) => log.id !== logId),
+    };
     setDraft(updated);
     onSave(updated);
   };
@@ -704,9 +742,24 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                           />
                         )}
                       </Stack>
-                      <Typography variant="caption" color="text.secondary">
-                        {log.timestamp}
-                      </Typography>
+                      <Stack
+                        direction="row"
+                        spacing={0.5}
+                        sx={{ alignItems: 'center' }}
+                      >
+                        <Typography variant="caption" color="text.secondary">
+                          {log.timestamp}
+                        </Typography>
+                        <IconButton
+                          size="small"
+                          color="default"
+                          aria-label="このレベルアップ履歴を削除"
+                          onClick={() => handleDeleteLevelUpLog(log.id)}
+                          sx={{ p: 0.25 }}
+                        >
+                          <DeleteOutlineIcon fontSize="small" />
+                        </IconButton>
+                      </Stack>
                     </Stack>
 
                     <Typography variant="caption" color="text.secondary">
@@ -732,12 +785,28 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           <Stack
             direction="row"
             spacing={0.75}
-            sx={{ alignItems: 'center', mb: 1 }}
+            sx={{
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              mb: 1,
+            }}
           >
-            <SwapHorizIcon fontSize="small" color="secondary" />
-            <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-              兵種変更履歴
-            </Typography>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+              <SwapHorizIcon fontSize="small" color="secondary" />
+              <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                兵種変更履歴
+              </Typography>
+            </Stack>
+            <Button
+              size="small"
+              variant="text"
+              color="warning"
+              startIcon={<UndoIcon fontSize="small" />}
+              onClick={handleUndoLastClassChange}
+              sx={{ py: 0, minHeight: 24, fontSize: '0.75rem' }}
+            >
+              直前を取り消す
+            </Button>
           </Stack>
           <Stack spacing={1}>
             {(draft.classChangeLogs ?? []).map((log) => (
@@ -774,9 +843,24 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                       />
                     )}
                   </Stack>
-                  <Typography variant="caption" color="text.secondary">
-                    Lv.{log.level}
-                  </Typography>
+                  <Stack
+                    direction="row"
+                    spacing={0.5}
+                    sx={{ alignItems: 'center' }}
+                  >
+                    <Typography variant="caption" color="text.secondary">
+                      Lv.{log.level}
+                    </Typography>
+                    <IconButton
+                      size="small"
+                      color="default"
+                      aria-label="この兵種変更履歴を削除"
+                      onClick={() => handleDeleteClassChangeLog(log.id)}
+                      sx={{ p: 0.25 }}
+                    >
+                      <DeleteOutlineIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
                 </Stack>
                 <Typography variant="caption" color="text.secondary">
                   {log.timestamp}
@@ -786,6 +870,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           </Stack>
         </Box>
       )}
+
       {onDelete && (
         <>
           <Divider sx={{ my: 3 }} />
