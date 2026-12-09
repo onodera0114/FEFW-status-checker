@@ -30,6 +30,8 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import {
   CLASS_NAME_OPTIONS,
+  canClassMount,
+  getAllowedMountCategories,
   getClassGroup,
   getClassGrowthRates,
   getClassUsableWeapons,
@@ -38,11 +40,18 @@ import type { GroupedOption } from '@/data/initialRoutes';
 import {
   DEFAULT_SKILLS,
   getEffectiveGrowthRates,
+  getEffectiveMountGrowthRates,
   normalizeGrowthRates,
   SKILL_RANKS,
   STAT_LABELS,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
+import {
+  findMountMaster,
+  getMountGrowthRates,
+  MOUNT_NAME_OPTIONS,
+  type MountCategory,
+} from '@/data/mountMaster';
 import { findUnitMaster, UNIT_NAME_OPTIONS } from '@/data/unitMaster';
 import type {
   ClassChangeLog,
@@ -253,6 +262,22 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
       return;
     }
 
+    // 新しい兵種で現在の騎乗動物に乗れるかチェック
+    let nextMountedAnimal = draft.mountedAnimal;
+    if (nextMountedAnimal) {
+      const allowedCategories = getAllowedMountCategories(trimmed);
+      if (allowedCategories) {
+        if (allowedCategories.length === 0) {
+          nextMountedAnimal = undefined;
+        } else {
+          const mountEntry = findMountMaster(nextMountedAnimal);
+          if (mountEntry && !allowedCategories.includes(mountEntry.category)) {
+            nextMountedAnimal = undefined;
+          }
+        }
+      }
+    }
+
     const prevLogs = draft.classChangeLogs ?? [];
     const newChangeLog: ClassChangeLog = {
       id: crypto.randomUUID(),
@@ -266,6 +291,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
     const updated: UnitRecord = {
       ...draft,
       className: trimmed,
+      mountedAnimal: nextMountedAnimal,
       classChangeLogs: [newChangeLog, ...prevLogs],
     };
 
@@ -348,6 +374,15 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
     if (updated.className !== draft.className) {
       setClassInputValue(updated.className);
     }
+    onSave(updated);
+  };
+
+  const handleMountChange = (nextMount: string) => {
+    const updated: UnitRecord = {
+      ...draft,
+      mountedAnimal: nextMount || undefined,
+    };
+    setDraft(updated);
     onSave(updated);
   };
 
@@ -492,6 +527,64 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                 );
               }}
             />
+            {(() => {
+              const allowedCategories = getAllowedMountCategories(
+                draft.className,
+              );
+              const mountable = canClassMount(draft.className);
+              const filteredMountOptions = allowedCategories
+                ? MOUNT_NAME_OPTIONS.filter((opt) =>
+                    allowedCategories.includes(opt.group as MountCategory),
+                  )
+                : MOUNT_NAME_OPTIONS;
+
+              return (
+                <Autocomplete<GroupedOption, false, false, true>
+                  freeSolo
+                  fullWidth
+                  size="small"
+                  disabled={!mountable}
+                  options={filteredMountOptions}
+                  groupBy={(option) =>
+                    typeof option === 'string'
+                      ? '未配備・自由入力'
+                      : option.group
+                  }
+                  getOptionLabel={(option) =>
+                    typeof option === 'string' ? option : option.label
+                  }
+                  value={
+                    filteredMountOptions.find(
+                      (opt) => opt.label === (draft.mountedAnimal ?? ''),
+                    ) ?? (mountable ? (draft.mountedAnimal ?? '') : '')
+                  }
+                  onChange={(_, newValue) => {
+                    if (!newValue) {
+                      handleMountChange('');
+                      return;
+                    }
+                    const nextMount =
+                      typeof newValue === 'string' ? newValue : newValue.label;
+                    handleMountChange(nextMount);
+                  }}
+                  onInputChange={(_, newInputValue, reason) => {
+                    if (reason === 'input' || reason === 'clear') {
+                      handleMountChange(newInputValue);
+                    }
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label={
+                        mountable
+                          ? `騎乗動物（${allowedCategories ? allowedCategories.join('・') : '制限なし'}）`
+                          : '騎乗動物（この兵種は騎乗不可）'
+                      }
+                    />
+                  )}
+                />
+              );
+            })()}
           </Stack>
 
           <Stack
@@ -834,18 +927,22 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                 draft.name,
               );
               const classGrowth = getClassGrowthRates(draft.className);
+              const mountGrowth = getEffectiveMountGrowthRates(
+                draft.className,
+                draft.mountedAnimal,
+              );
               const totalGrowth = getEffectiveGrowthRates(
                 draft.growthRates,
                 draft.className,
                 draft.name,
+                draft.mountedAnimal,
               );
 
               return (
                 <Stack spacing={1}>
                   <Typography variant="caption" color="text.secondary">
-                    左の数値（ユニット成長率）を変更すると、現在の兵種（
-                    {draft.className || '未設定'}
-                    ）の成長率と合算された現在の成長率が自動計算されます。
+                    個人 ＋ 兵種（{draft.className || '未設定'}）＋ 動物（
+                    {draft.mountedAnimal || '未配備'}）＝ 現在の成長率
                   </Typography>
 
                   {STAT_LABELS.map(({ key, label }) => (
@@ -870,8 +967,12 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
 
                       <Stack
                         direction="row"
-                        spacing={0.75}
-                        sx={{ alignItems: 'center' }}
+                        spacing={0.5}
+                        sx={{
+                          alignItems: 'center',
+                          flexWrap: 'wrap',
+                          justifyContent: 'flex-end',
+                        }}
                       >
                         <TextField
                           type="number"
@@ -892,11 +993,15 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                               },
                             },
                           }}
-                          sx={{ width: 74 }}
+                          sx={{ width: 68 }}
                         />
 
                         <Typography variant="caption" color="text.secondary">
                           +{classGrowth[key]}%
+                        </Typography>
+
+                        <Typography variant="caption" color="secondary.main">
+                          +{mountGrowth[key]}%
                         </Typography>
 
                         <Typography variant="caption" color="text.secondary">
@@ -908,7 +1013,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                           size="small"
                           color="primary"
                           sx={{
-                            minWidth: 52,
+                            minWidth: 50,
                             fontWeight: 'bold',
                             fontVariantNumeric: 'tabular-nums',
                           }}

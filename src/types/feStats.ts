@@ -72,6 +72,7 @@ export interface UnitRecord {
   unitId: string;
   name: string;
   className: string;
+  mountedAnimal?: string;
   level: number;
   stats: StatBlock;
   skills: Record<WeaponType, SkillRank>;
