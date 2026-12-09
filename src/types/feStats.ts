@@ -17,6 +17,7 @@ export type StatKey =
   | 'cha';
 
 export type StatBlock = Record<StatKey, number>;
+export type GrowthRateBlock = Record<StatKey, number>;
 
 export type WeaponType =
   | 'sword'
@@ -76,6 +77,7 @@ export interface UnitRecord {
   skills: Record<WeaponType, SkillRank>;
   levelUpLogs: LevelUpLog[];
   classChangeLogs?: ClassChangeLog[];
+  growthRates?: Partial<GrowthRateBlock>;
   memo: string;
 }
 

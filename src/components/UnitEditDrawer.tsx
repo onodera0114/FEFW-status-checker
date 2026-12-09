@@ -28,15 +28,22 @@ import {
 } from '@mui/material';
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import type { GroupedOption } from '@/data/initialRoutes';
 import {
   CLASS_NAME_OPTIONS,
+  getClassGroup,
+  getClassGrowthRates,
+  getClassUsableWeapons,
+} from '@/data/classMaster';
+import type { GroupedOption } from '@/data/initialRoutes';
+import {
   DEFAULT_SKILLS,
+  getEffectiveGrowthRates,
+  normalizeGrowthRates,
   SKILL_RANKS,
   STAT_LABELS,
-  UNIT_NAME_OPTIONS,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
+import { findUnitMaster, UNIT_NAME_OPTIONS } from '@/data/unitMaster';
 import type {
   ClassChangeLog,
   LevelUpLog,
@@ -303,6 +310,47 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
     onSave(updated);
   };
 
+  const handleUnitGrowthChange = (key: StatKey, nextValue: number) => {
+    const clamped = Math.max(0, Math.min(999, Math.floor(nextValue) || 0));
+    const currentUnitGrowth = normalizeGrowthRates(
+      draft.growthRates,
+      draft.name,
+    );
+    const updated: UnitRecord = {
+      ...draft,
+      growthRates: {
+        ...currentUnitGrowth,
+        [key]: clamped,
+      },
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleUnitNameChange = (nextName: string) => {
+    const master = findUnitMaster(nextName);
+    const currentGrowth = normalizeGrowthRates(draft.growthRates);
+    const isAllZero = Object.values(currentGrowth).every((v) => v === 0);
+
+    const updated: UnitRecord = {
+      ...draft,
+      name: nextName,
+      ...(master && isAllZero
+        ? { growthRates: { ...master.growthRates } }
+        : {}),
+      ...(master?.defaultClass &&
+      (!draft.className || draft.className === '未設定')
+        ? { className: master.defaultClass }
+        : {}),
+    };
+
+    setDraft(updated);
+    if (updated.className !== draft.className) {
+      setClassInputValue(updated.className);
+    }
+    onSave(updated);
+  };
+
   return (
     <Drawer
       anchor={isMobile ? 'bottom' : 'right'}
@@ -374,16 +422,16 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
               }
               onChange={(_, newValue) => {
                 if (!newValue) {
-                  handleFieldChange('name', '');
+                  handleUnitNameChange('');
                   return;
                 }
                 const nextName =
                   typeof newValue === 'string' ? newValue : newValue.label;
-                handleFieldChange('name', nextName);
+                handleUnitNameChange(nextName);
               }}
               onInputChange={(_, newInputValue, reason) => {
                 if (reason === 'input' || reason === 'clear') {
-                  handleFieldChange('name', newInputValue);
+                  handleUnitNameChange(newInputValue);
                 }
               }}
               renderInput={(params) => (
@@ -641,71 +689,236 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
               color="text.secondary"
               sx={{ fontWeight: 'bold', display: 'block', mb: 1 }}
             >
-              技能レベル
+              技能レベル（現兵種：{draft.className || '未設定'}）
             </Typography>
-            <Grid container spacing={1}>
-              {WEAPON_TYPES.map(({ key, label }) => {
-                const currentRank = draft.skills?.[key] ?? '-';
-                const isActive = currentRank !== '-';
+            {(() => {
+              const usableWeapons = getClassUsableWeapons(draft.className);
+              const hasWeaponInfo = Array.isArray(usableWeapons);
+              const usableSet = new Set<WeaponType>(usableWeapons ?? []);
 
-                return (
-                  <Grid size={{ xs: 6 }} key={key}>
+              return (
+                <Grid container spacing={1}>
+                  {WEAPON_TYPES.map(({ key, label }) => {
+                    const currentRank = draft.skills?.[key] ?? '-';
+                    const isActive = currentRank !== '-';
+                    const isUsableInClass = hasWeaponInfo
+                      ? usableSet.has(key)
+                      : isActive;
+
+                    return (
+                      <Grid size={{ xs: 6 }} key={key}>
+                        <Paper
+                          variant="outlined"
+                          sx={{
+                            p: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            borderColor: isUsableInClass
+                              ? 'primary.main'
+                              : 'divider',
+                            bgcolor: isUsableInClass
+                              ? 'primary.50'
+                              : isActive
+                                ? 'background.paper'
+                                : 'action.disabledBackground',
+                            opacity:
+                              hasWeaponInfo && !isUsableInClass && !isActive
+                                ? 0.7
+                                : 1,
+                          }}
+                        >
+                          <Stack
+                            direction="row"
+                            spacing={0.5}
+                            sx={{ alignItems: 'center' }}
+                          >
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                fontWeight:
+                                  isUsableInClass || isActive
+                                    ? 'bold'
+                                    : 'normal',
+                                color: isUsableInClass
+                                  ? 'primary.main'
+                                  : 'text.primary',
+                              }}
+                            >
+                              {label}
+                            </Typography>
+                            {hasWeaponInfo && usableSet.has(key) && (
+                              <Chip
+                                label="可"
+                                size="small"
+                                color="primary"
+                                sx={{
+                                  height: 18,
+                                  fontSize: '0.65rem',
+                                  fontWeight: 'bold',
+                                  '& .MuiChip-label': { px: 0.6 },
+                                }}
+                              />
+                            )}
+                          </Stack>
+
+                          <Stack
+                            direction="row"
+                            spacing={0.5}
+                            sx={{ alignItems: 'center' }}
+                          >
+                            <TextField
+                              select
+                              size="small"
+                              value={currentRank}
+                              onChange={(e) =>
+                                handleSkillChange(
+                                  key,
+                                  e.target.value as SkillRank,
+                                )
+                              }
+                              slotProps={{ select: { native: true } }}
+                              sx={{ width: 64 }}
+                            >
+                              {SKILL_RANKS.map((r) => (
+                                <option key={r} value={r}>
+                                  {r}
+                                </option>
+                              ))}
+                            </TextField>
+
+                            <IconButton
+                              size="small"
+                              color="primary"
+                              disabled={currentRank === 'S'}
+                              onClick={() => handleSkillStepUp(key)}
+                              title="ランクを1つ上げる"
+                            >
+                              <KeyboardArrowUpIcon fontSize="small" />
+                            </IconButton>
+                          </Stack>
+                        </Paper>
+                      </Grid>
+                    );
+                  })}
+                </Grid>
+              );
+            })()}
+          </AccordionDetails>
+        </Accordion>
+
+        {/* 成長率（ユニット ＋ 兵種 ＝ 現在） */}
+        <Accordion
+          defaultExpanded={false}
+          disableGutters
+          variant="outlined"
+          sx={{ mb: 1.5 }}
+        >
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                成長率（ユニット ＋ 兵種）
+              </Typography>
+              <Chip
+                label={`${draft.className || '兵種未設定'}（${getClassGroup(draft.className)}）`}
+                size="small"
+                variant="outlined"
+                sx={{ height: 20, fontSize: '0.7rem' }}
+              />
+            </Stack>
+          </AccordionSummary>
+          <AccordionDetails>
+            {(() => {
+              const unitGrowth = normalizeGrowthRates(
+                draft.growthRates,
+                draft.name,
+              );
+              const classGrowth = getClassGrowthRates(draft.className);
+              const totalGrowth = getEffectiveGrowthRates(
+                draft.growthRates,
+                draft.className,
+                draft.name,
+              );
+
+              return (
+                <Stack spacing={1}>
+                  <Typography variant="caption" color="text.secondary">
+                    左の数値（ユニット成長率）を変更すると、現在の兵種（
+                    {draft.className || '未設定'}
+                    ）の成長率と合算された現在の成長率が自動計算されます。
+                  </Typography>
+
+                  {STAT_LABELS.map(({ key, label }) => (
                     <Paper
+                      key={key}
                       variant="outlined"
                       sx={{
-                        p: 1,
+                        px: 1.25,
+                        py: 0.75,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        bgcolor: isActive
-                          ? 'background.paper'
-                          : 'action.disabledBackground',
+                        gap: 1,
                       }}
                     >
                       <Typography
                         variant="body2"
-                        sx={{ fontWeight: isActive ? 'bold' : 'normal' }}
+                        sx={{ fontWeight: 'bold', minWidth: 36 }}
                       >
                         {label}
                       </Typography>
 
                       <Stack
                         direction="row"
-                        spacing={0.5}
+                        spacing={0.75}
                         sx={{ alignItems: 'center' }}
                       >
                         <TextField
-                          select
+                          type="number"
                           size="small"
-                          value={currentRank}
+                          label="個人"
+                          value={unitGrowth[key]}
                           onChange={(e) =>
-                            handleSkillChange(key, e.target.value as SkillRank)
+                            handleUnitGrowthChange(key, Number(e.target.value))
                           }
-                          slotProps={{ select: { native: true } }}
-                          sx={{ width: 64 }}
-                        >
-                          {SKILL_RANKS.map((r) => (
-                            <option key={r} value={r}>
-                              {r}
-                            </option>
-                          ))}
-                        </TextField>
+                          slotProps={{
+                            htmlInput: {
+                              min: 0,
+                              max: 999,
+                              step: 5,
+                              style: {
+                                textAlign: 'right',
+                                fontVariantNumeric: 'tabular-nums',
+                              },
+                            },
+                          }}
+                          sx={{ width: 74 }}
+                        />
 
-                        <IconButton
+                        <Typography variant="caption" color="text.secondary">
+                          +{classGrowth[key]}%
+                        </Typography>
+
+                        <Typography variant="caption" color="text.secondary">
+                          =
+                        </Typography>
+
+                        <Chip
+                          label={`${totalGrowth[key]}%`}
                           size="small"
                           color="primary"
-                          disabled={currentRank === 'S'}
-                          onClick={() => handleSkillStepUp(key)}
-                          title="ランクを1つ上げる"
-                        >
-                          <KeyboardArrowUpIcon fontSize="small" />
-                        </IconButton>
+                          sx={{
+                            minWidth: 52,
+                            fontWeight: 'bold',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        />
                       </Stack>
                     </Paper>
-                  </Grid>
-                );
-              })}
-            </Grid>
+                  ))}
+                </Stack>
+              );
+            })()}
           </AccordionDetails>
         </Accordion>
 

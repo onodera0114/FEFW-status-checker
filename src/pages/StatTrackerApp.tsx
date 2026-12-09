@@ -51,6 +51,7 @@ import {
   DEFAULT_SKILLS,
   INITIAL_ROUTES,
   migrateChapterValue,
+  normalizeGrowthRates,
   STAT_LABELS,
   toChapterValue,
   WEAPON_TYPES,
@@ -112,6 +113,7 @@ const normalizeRoutesData = (raw: unknown): Record<RouteId, RouteSaveData> => {
               lck: u.stats?.lck ?? 5,
               cha: u.stats?.cha ?? 5,
             },
+            growthRates: normalizeGrowthRates(u.growthRates, u.name),
             skills: {
               ...DEFAULT_SKILLS,
               ...(u.skills ?? {}),
