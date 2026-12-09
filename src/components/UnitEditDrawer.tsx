@@ -71,6 +71,22 @@ interface UnitEditDrawerProps {
   onDelete: (unit: UnitRecord) => void;
 }
 
+const IN_GAME_STAT_ORDER: {
+  key: StatKey;
+  label: string;
+  fullWidth?: boolean;
+}[] = [
+  { key: 'hp', label: 'HP', fullWidth: true },
+  { key: 'str', label: '力' },
+  { key: 'def', label: '守備' },
+  { key: 'mag', label: '魔力' },
+  { key: 'res', label: '魔防' },
+  { key: 'spd', label: '速さ' },
+  { key: 'lck', label: '幸運' },
+  { key: 'dex', label: '技' },
+  { key: 'cha', label: '魅力' },
+];
+
 export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   unit,
   open,
@@ -438,153 +454,162 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
 
         {/* 基本情報 */}
         <Stack spacing={1.5} sx={{ mb: 3 }}>
-          <Stack direction="row" spacing={1.5}>
-            <Autocomplete<GroupedOption, false, false, true>
-              freeSolo
-              fullWidth
-              size="small"
-              options={UNIT_NAME_OPTIONS}
-              groupBy={(option) =>
-                typeof option === 'string' ? '自由入力' : option.group
+          {/* 1段目: ユニット名（全幅） */}
+          <Autocomplete<GroupedOption, false, false, true>
+            freeSolo
+            fullWidth
+            size="small"
+            options={UNIT_NAME_OPTIONS}
+            groupBy={(option) =>
+              typeof option === 'string' ? '自由入力' : option.group
+            }
+            getOptionLabel={(option) =>
+              typeof option === 'string' ? option : option.label
+            }
+            value={
+              UNIT_NAME_OPTIONS.find((opt) => opt.label === draft.name) ??
+              draft.name
+            }
+            onChange={(_, newValue) => {
+              if (!newValue) {
+                handleUnitNameChange('');
+                return;
               }
-              getOptionLabel={(option) =>
-                typeof option === 'string' ? option : option.label
+              const nextName =
+                typeof newValue === 'string' ? newValue : newValue.label;
+              handleUnitNameChange(nextName);
+            }}
+            onInputChange={(_, newInputValue, reason) => {
+              if (reason === 'input' || reason === 'clear') {
+                handleUnitNameChange(newInputValue);
               }
-              value={
-                UNIT_NAME_OPTIONS.find((opt) => opt.label === draft.name) ??
-                draft.name
-              }
-              onChange={(_, newValue) => {
-                if (!newValue) {
-                  handleUnitNameChange('');
-                  return;
-                }
-                const nextName =
-                  typeof newValue === 'string' ? newValue : newValue.label;
-                handleUnitNameChange(nextName);
-              }}
-              onInputChange={(_, newInputValue, reason) => {
-                if (reason === 'input' || reason === 'clear') {
-                  handleUnitNameChange(newInputValue);
-                }
-              }}
-              renderInput={(params) => (
-                <TextField {...params} label="ユニット名" />
-              )}
-            />
+            }}
+            renderInput={(params) => (
+              <TextField {...params} label="ユニット名" />
+            )}
+          />
 
-            <Autocomplete<GroupedOption, false, false, true>
-              freeSolo
-              fullWidth
-              size="small"
-              options={CLASS_NAME_OPTIONS}
-              groupBy={(option) =>
-                typeof option === 'string' ? '自由入力' : option.group
-              }
-              getOptionLabel={(option) =>
-                typeof option === 'string' ? option : option.label
-              }
-              value={
-                CLASS_NAME_OPTIONS.find(
-                  (opt) => opt.label === draft.className,
-                ) ?? draft.className
-              }
-              inputValue={classInputValue}
-              onChange={(_, newValue) => {
-                if (!newValue) {
-                  setClassInputValue('');
-                  handleFieldChange('className', '');
-                  return;
+          {/* 2段目: 兵種 & 騎乗動物（スマホは1列ずつ縦並び、PCは横2列） */}
+          <Grid container spacing={1.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Autocomplete<GroupedOption, false, false, true>
+                freeSolo
+                fullWidth
+                size="small"
+                options={CLASS_NAME_OPTIONS}
+                groupBy={(option) =>
+                  typeof option === 'string' ? '自由入力' : option.group
                 }
-                const nextClass =
-                  typeof newValue === 'string' ? newValue : newValue.label;
-                setClassInputValue(nextClass);
-                commitClassChange(nextClass);
-              }}
-              onInputChange={(_, newInputValue, reason) => {
-                if (reason === 'input' || reason === 'clear') {
-                  setClassInputValue(newInputValue);
+                getOptionLabel={(option) =>
+                  typeof option === 'string' ? option : option.label
                 }
-              }}
-              renderInput={(params) => {
-                const existingOnBlur = params.slotProps?.htmlInput?.onBlur;
-                return (
-                  <TextField
-                    {...params}
-                    label="兵種 (クラス)"
-                    slotProps={{
-                      ...params.slotProps,
-                      htmlInput: {
-                        ...params.slotProps?.htmlInput,
-                        onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
-                          existingOnBlur?.(e);
-                          commitClassChange(classInputValue);
-                        },
-                      },
-                    }}
-                  />
-                );
-              }}
-            />
-            {(() => {
-              const allowedCategories = getAllowedMountCategories(
-                draft.className,
-              );
-              const mountable = canClassMount(draft.className);
-              const filteredMountOptions = allowedCategories
-                ? MOUNT_NAME_OPTIONS.filter((opt) =>
-                    allowedCategories.includes(opt.group as MountCategory),
-                  )
-                : MOUNT_NAME_OPTIONS;
-
-              return (
-                <Autocomplete<GroupedOption, false, false, true>
-                  freeSolo
-                  fullWidth
-                  size="small"
-                  disabled={!mountable}
-                  options={filteredMountOptions}
-                  groupBy={(option) =>
-                    typeof option === 'string'
-                      ? '未配備・自由入力'
-                      : option.group
+                value={
+                  CLASS_NAME_OPTIONS.find(
+                    (opt) => opt.label === draft.className,
+                  ) ?? draft.className
+                }
+                inputValue={classInputValue}
+                onChange={(_, newValue) => {
+                  if (!newValue) {
+                    setClassInputValue('');
+                    handleFieldChange('className', '');
+                    return;
                   }
-                  getOptionLabel={(option) =>
-                    typeof option === 'string' ? option : option.label
+                  const nextClass =
+                    typeof newValue === 'string' ? newValue : newValue.label;
+                  setClassInputValue(nextClass);
+                  commitClassChange(nextClass);
+                }}
+                onInputChange={(_, newInputValue, reason) => {
+                  if (reason === 'input' || reason === 'clear') {
+                    setClassInputValue(newInputValue);
                   }
-                  value={
-                    filteredMountOptions.find(
-                      (opt) => opt.label === (draft.mountedAnimal ?? ''),
-                    ) ?? (mountable ? (draft.mountedAnimal ?? '') : '')
-                  }
-                  onChange={(_, newValue) => {
-                    if (!newValue) {
-                      handleMountChange('');
-                      return;
-                    }
-                    const nextMount =
-                      typeof newValue === 'string' ? newValue : newValue.label;
-                    handleMountChange(nextMount);
-                  }}
-                  onInputChange={(_, newInputValue, reason) => {
-                    if (reason === 'input' || reason === 'clear') {
-                      handleMountChange(newInputValue);
-                    }
-                  }}
-                  renderInput={(params) => (
+                }}
+                renderInput={(params) => {
+                  const existingOnBlur = params.slotProps?.htmlInput?.onBlur;
+                  return (
                     <TextField
                       {...params}
-                      label={
-                        mountable
-                          ? `騎乗動物（${allowedCategories ? allowedCategories.join('・') : '制限なし'}）`
-                          : '騎乗動物（この兵種は騎乗不可）'
-                      }
+                      label="兵種 (クラス)"
+                      slotProps={{
+                        ...params.slotProps,
+                        htmlInput: {
+                          ...params.slotProps?.htmlInput,
+                          onBlur: (e: React.FocusEvent<HTMLInputElement>) => {
+                            existingOnBlur?.(e);
+                            commitClassChange(classInputValue);
+                          },
+                        },
+                      }}
                     />
-                  )}
-                />
-              );
-            })()}
-          </Stack>
+                  );
+                }}
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 6 }}>
+              {(() => {
+                const allowedCategories = getAllowedMountCategories(
+                  draft.className,
+                );
+                const mountable = canClassMount(draft.className);
+                const filteredMountOptions = allowedCategories
+                  ? MOUNT_NAME_OPTIONS.filter((opt) =>
+                      allowedCategories.includes(opt.group as MountCategory),
+                    )
+                  : MOUNT_NAME_OPTIONS;
+
+                return (
+                  <Autocomplete<GroupedOption, false, false, true>
+                    freeSolo
+                    fullWidth
+                    size="small"
+                    disabled={!mountable}
+                    options={filteredMountOptions}
+                    groupBy={(option) =>
+                      typeof option === 'string'
+                        ? '未配備・自由入力'
+                        : option.group
+                    }
+                    getOptionLabel={(option) =>
+                      typeof option === 'string' ? option : option.label
+                    }
+                    value={
+                      filteredMountOptions.find(
+                        (opt) => opt.label === (draft.mountedAnimal ?? ''),
+                      ) ?? (mountable ? (draft.mountedAnimal ?? '') : '')
+                    }
+                    onChange={(_, newValue) => {
+                      if (!newValue) {
+                        handleMountChange('');
+                        return;
+                      }
+                      const nextMount =
+                        typeof newValue === 'string'
+                          ? newValue
+                          : newValue.label;
+                      handleMountChange(nextMount);
+                    }}
+                    onInputChange={(_, newInputValue, reason) => {
+                      if (reason === 'input' || reason === 'clear') {
+                        handleMountChange(newInputValue);
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label={
+                          mountable
+                            ? `騎乗動物（${allowedCategories ? allowedCategories.join('・') : '制限なし'}）`
+                            : '騎乗動物（騎乗不可）'
+                        }
+                      />
+                    )}
+                  />
+                );
+              })()}
+            </Grid>
+          </Grid>
 
           <Stack
             direction="row"
@@ -718,8 +743,8 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
               現在ステータス微調整（ドーピング・クラスチェンジ時）
             </Typography>
             <Grid container spacing={1} sx={{ mb: 2.5 }}>
-              {STAT_LABELS.map(({ key, label }) => (
-                <Grid size={{ xs: 6 }} key={key}>
+              {IN_GAME_STAT_ORDER.map(({ key, label, fullWidth }) => (
+                <Grid size={{ xs: fullWidth ? 12 : 6 }} key={key}>
                   <Stack
                     direction="row"
                     sx={{
