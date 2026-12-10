@@ -43,7 +43,7 @@ import {
   getEffectiveMountGrowthRates,
   normalizeGrowthRates,
   SKILL_RANKS,
-  STAT_LABELS,
+  DRAWER_STAT_LABELS,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
 import {
@@ -70,22 +70,6 @@ interface UnitEditDrawerProps {
   onSave: (updatedUnit: UnitRecord) => void;
   onDelete: (unit: UnitRecord) => void;
 }
-
-const IN_GAME_STAT_ORDER: {
-  key: StatKey;
-  label: string;
-  fullWidth?: boolean;
-}[] = [
-  { key: 'hp', label: 'HP', fullWidth: true },
-  { key: 'str', label: '力' },
-  { key: 'def', label: '守備' },
-  { key: 'mag', label: '魔力' },
-  { key: 'res', label: '魔防' },
-  { key: 'spd', label: '速さ' },
-  { key: 'lck', label: '幸運' },
-  { key: 'dex', label: '技' },
-  { key: 'cha', label: '魅力' },
-];
 
 export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   unit,
@@ -678,10 +662,11 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           </Typography>
 
           <Grid container spacing={1} sx={{ mb: 2 }}>
-            {STAT_LABELS.map(({ key, label }) => {
+            {DRAWER_STAT_LABELS.map(({ key, label }) => {
               const selected = Boolean(pendingGains[key]);
+              const isHp = key === 'hp';
               return (
-                <Grid size={{ xs: 3 }} key={key}>
+                <Grid size={{ xs: isHp ? 12 : 6 }} key={key}>
                   <Button
                     fullWidth
                     size="small"
@@ -743,61 +728,64 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
               現在ステータス微調整（ドーピング・クラスチェンジ時）
             </Typography>
             <Grid container spacing={1} sx={{ mb: 2.5 }}>
-              {IN_GAME_STAT_ORDER.map(({ key, label, fullWidth }) => (
-                <Grid size={{ xs: fullWidth ? 12 : 6 }} key={key}>
-                  <Stack
-                    direction="row"
-                    sx={{
-                      px: 1,
-                      py: 0.5,
-                      borderRadius: 1,
-                      border: 1,
-                      borderColor: 'divider',
-                      bgcolor: 'background.default',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <Typography
-                      variant="body2"
-                      sx={{ fontWeight: 'bold', minWidth: 34 }}
-                    >
-                      {label}
-                    </Typography>
+              {DRAWER_STAT_LABELS.map(({ key, label }) => {
+                const isHp = key === 'hp';
+                return (
+                  <Grid size={{ xs: isHp ? 12 : 6 }} key={key}>
                     <Stack
                       direction="row"
-                      spacing={0.25}
-                      sx={{ alignItems: 'center' }}
+                      sx={{
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: 1,
+                        border: 1,
+                        borderColor: 'divider',
+                        bgcolor: 'background.default',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
                     >
-                      <IconButton
-                        size="small"
-                        onClick={() => handleDirectStatChange(key, -1)}
-                        sx={{ p: 0.25 }}
-                      >
-                        <RemoveIcon fontSize="inherit" />
-                      </IconButton>
                       <Typography
                         variant="body2"
-                        sx={{
-                          fontWeight: 'bold',
-                          minWidth: 24,
-                          textAlign: 'center',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
+                        sx={{ fontWeight: 'bold', minWidth: 34 }}
                       >
-                        {draft.stats[key]}
+                        {label}
                       </Typography>
-                      <IconButton
-                        size="small"
-                        onClick={() => handleDirectStatChange(key, 1)}
-                        sx={{ p: 0.25 }}
+                      <Stack
+                        direction="row"
+                        spacing={0.25}
+                        sx={{ alignItems: 'center' }}
                       >
-                        <AddIcon fontSize="inherit" />
-                      </IconButton>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleDirectStatChange(key, -1)}
+                          sx={{ p: 0.25 }}
+                        >
+                          <RemoveIcon fontSize="inherit" />
+                        </IconButton>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            fontWeight: 'bold',
+                            minWidth: 24,
+                            textAlign: 'center',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {draft.stats[key]}
+                        </Typography>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleDirectStatChange(key, 1)}
+                          sx={{ p: 0.25 }}
+                        >
+                          <AddIcon fontSize="inherit" />
+                        </IconButton>
+                      </Stack>
                     </Stack>
-                  </Stack>
-                </Grid>
-              ))}
+                  </Grid>
+                );
+              })}
             </Grid>
 
             {/* 技能ランク入力 */}
@@ -969,7 +957,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                     {draft.mountedAnimal || '未配備'}）＝ 現在の成長率
                   </Typography>
 
-                  {STAT_LABELS.map(({ key, label }) => (
+                  {DRAWER_STAT_LABELS.map(({ key, label }) => (
                     <Paper
                       key={key}
                       variant="outlined"
@@ -1142,7 +1130,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                         Object.entries(log.gains) as [StatKey, number][]
                       ).filter(([, val]) => val && val > 0);
                       const statLabelMap = Object.fromEntries(
-                        STAT_LABELS.map(({ key, label }) => [key, label]),
+                        DRAWER_STAT_LABELS.map(({ key, label }) => [key, label]),
                       );
 
                       return (
