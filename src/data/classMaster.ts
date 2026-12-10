@@ -7,6 +7,7 @@ export interface ClassMasterEntry {
   group: string;
   usableWeapons?: WeaponType[];
   allowedMountCategories?: MountCategory[];
+  masterSkill?: string;
   growthRates: GrowthRateBlock;
 }
 
@@ -33,18 +34,21 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '平民',
     group: '基本職',
     usableWeapons: [],
+    masterSkill: '戦闘の基本',
     growthRates: { ...EMPTY_CLASS_GROWTH_RATES },
   },
   {
     name: '貴族',
     group: '基本職',
     usableWeapons: [],
+    masterSkill: '戦闘の基本',
     growthRates: { ...EMPTY_CLASS_GROWTH_RATES },
   },
   {
     name: '闘士',
     group: '初級職',
     usableWeapons: ['sword', 'axe', 'gauntlet', 'infantry'],
+    masterSkill: '攻撃の基本',
     growthRates: {
       hp: 10,
       str: 10,
@@ -61,6 +65,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '猟兵',
     group: '初級職',
     usableWeapons: ['sword', 'bow', 'infantry'],
+    masterSkill: '狩猟の基本',
     growthRates: {
       hp: 10,
       str: 0,
@@ -77,6 +82,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '兵士',
     group: '初級職',
     usableWeapons: ['sword', 'spear', 'axe', 'infantry', 'heavy_armor'],
+    masterSkill: '防衛の基本',
     growthRates: {
       hp: 10,
       str: 5,
@@ -93,6 +99,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '飛駝兵',
     group: '初級職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding'],
+    masterSkill: '攻勢の基本',
     growthRates: {
       hp: 10,
       str: 0,
@@ -116,6 +123,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
       'write_magic',
       'infantry',
     ],
+    masterSkill: '魔道の基本',
     growthRates: {
       hp: 5,
       str: -5,
@@ -132,6 +140,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '剣士',
     group: '中級職',
     usableWeapons: ['sword', 'spear', 'infantry'],
+    masterSkill: '技の冴え',
     growthRates: {
       hp: 10,
       str: 0,
@@ -148,6 +157,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ブリガンド',
     group: '中級職',
     usableWeapons: ['sword', 'axe', 'gauntlet', 'infantry'],
+    masterSkill: '立て直し',
     growthRates: {
       hp: 15,
       str: 15,
@@ -164,6 +174,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'セスタス',
     group: '中級職',
     usableWeapons: ['gauntlet', 'infantry'],
+    masterSkill: 'ヒット&アウェイ',
     growthRates: {
       hp: 15,
       str: 10,
@@ -180,6 +191,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'アーチャー',
     group: '中級職',
     usableWeapons: ['bow', 'infantry'],
+    masterSkill: '好調',
     growthRates: {
       hp: 10,
       str: 0,
@@ -196,6 +208,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ローグ',
     group: '中級職',
     usableWeapons: ['sword', 'bow', 'infantry'],
+    masterSkill: '影晦まし',
     growthRates: {
       hp: 10,
       str: 0,
@@ -212,6 +225,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '重装歩兵',
     group: '中級職',
     usableWeapons: ['sword', 'spear', 'axe', 'infantry', 'heavy_armor'],
+    masterSkill: '大反撃',
     growthRates: {
       hp: 10,
       str: 10,
@@ -228,6 +242,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '軽騎兵',
     group: '中級職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding'],
+    masterSkill: '体力の強化',
     growthRates: {
       hp: 10,
       str: 5,
@@ -244,6 +259,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '戦車兵',
     group: '中級職',
     usableWeapons: ['bow', 'riding'],
+    masterSkill: '突撃体勢',
     growthRates: {
       hp: 10,
       str: 5,
@@ -260,6 +276,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '騎甲駝兵',
     group: '中級職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding'],
+    masterSkill: '脅威の察知',
     growthRates: {
       hp: 10,
       str: 0,
@@ -276,6 +293,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '天翼兵',
     group: '中級職',
     usableWeapons: ['sword', 'spear', 'flying'],
+    masterSkill: '天馬の護翼',
     growthRates: {
       hp: 10,
       str: 0,
@@ -298,6 +316,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
       'write_magic',
       'infantry',
     ],
+    masterSkill: '技の呪縛',
     growthRates: {
       hp: 5,
       str: -5,
@@ -320,6 +339,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
       'write_magic',
       'infantry',
     ],
+    masterSkill: '信仰心',
     growthRates: {
       hp: 5,
       str: -5,
@@ -336,6 +356,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'シドー',
     group: '上級職',
     usableWeapons: ['sword', 'spear', 'infantry'],
+    masterSkill: '残心',
     growthRates: {
       hp: 10,
       str: 5,
@@ -352,6 +373,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '踊り子',
     group: '上級職',
     usableWeapons: ['sword', 'bow', 'infantry'],
+    masterSkill: '特別な踊り',
     growthRates: {
       hp: 15,
       str: 5,
@@ -368,6 +390,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ウォーリアー',
     group: '上級職',
     usableWeapons: ['sword', 'axe', 'gauntlet', 'infantry'],
+    masterSkill: '熟練の技',
     growthRates: {
       hp: 20,
       str: 20,
@@ -384,6 +407,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '鍛冶師',
     group: '上級職',
     usableWeapons: ['axe', 'black_magic', 'infantry'],
+    masterSkill: '即席修理',
     growthRates: {
       hp: 15,
       str: 10,
@@ -400,6 +424,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'スナイパー',
     group: '上級職',
     usableWeapons: ['bow', 'infantry'],
+    masterSkill: '射撃の達人',
     growthRates: {
       hp: 10,
       str: 5,
@@ -416,6 +441,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'フォレストナイト',
     group: '上級職',
     usableWeapons: ['sword', 'bow', 'riding'],
+    masterSkill: '狩人の目',
     growthRates: {
       hp: 10,
       str: 5,
@@ -432,6 +458,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'レンジャー',
     group: '上級職',
     usableWeapons: ['sword', 'bow', 'infantry'],
+    masterSkill: '反撃射撃',
     growthRates: {
       hp: 10,
       str: 5,
@@ -448,6 +475,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ガーディアン',
     group: '上級職',
     usableWeapons: ['spear', 'write_magic', 'infantry'],
+    masterSkill: '引き締め',
     growthRates: {
       hp: 10,
       str: 10,
@@ -464,6 +492,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ヘヴィアーマー',
     group: '上級職',
     usableWeapons: ['spear', 'axe', 'infantry', 'heavy_armor'],
+    masterSkill: '集中反撃',
     growthRates: {
       hp: 15,
       str: 15,
@@ -480,6 +509,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'バーディンガー',
     group: '上級職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding'],
+    masterSkill: '聖盾',
     growthRates: {
       hp: 10,
       str: 10,
@@ -496,6 +526,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'カタフラクト',
     group: '上級職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding', 'heavy_armor'],
+    masterSkill: '大盾',
     growthRates: {
       hp: 15,
       str: 15,
@@ -512,6 +543,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'カラドリオス',
     group: '上級職',
     usableWeapons: ['sword', 'spear', 'axe', 'black_magic', 'riding'],
+    masterSkill: '駆け抜け',
     growthRates: {
       hp: 15,
       str: 0,
@@ -528,6 +560,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ドラグーン',
     group: '上級職',
     usableWeapons: ['sword', 'spear', 'axe', 'flying'],
+    masterSkill: '籠城崩し',
     growthRates: {
       hp: 15,
       str: 5,
@@ -550,6 +583,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
       'write_magic',
       'infantry',
     ],
+    masterSkill: '速さの呪縛',
     growthRates: {
       hp: 10,
       str: -5,
@@ -572,6 +606,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
       'write_magic',
       'infantry',
     ],
+    masterSkill: '結界',
     growthRates: {
       hp: 10,
       str: -5,
@@ -588,6 +623,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'トルバドール',
     group: '上級職',
     usableWeapons: ['black_magic', 'write_magic', 'riding'],
+    masterSkill: '勇気の呪歌',
     growthRates: {
       hp: 10,
       str: 0,
@@ -603,7 +639,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
   {
     name: '戦象兵',
     group: '上級職',
-    usableWeapons: ['riding'],
+    masterSkill: '戦象の旗手',
     growthRates: {
       hp: 20,
       str: 10,
@@ -620,6 +656,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ソードマスター',
     group: '最上級職',
     usableWeapons: ['sword', 'spear', 'infantry'],
+    masterSkill: '流星',
     growthRates: {
       hp: 15,
       str: 10,
@@ -636,6 +673,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ハイエピタフ',
     group: '最上級職',
     usableWeapons: ['sword', 'black_magic', 'riding'],
+    masterSkill: '暗月',
     growthRates: {
       hp: 10,
       str: 15,
@@ -652,6 +690,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'バトルマスター',
     group: '最上級職',
     usableWeapons: ['sword', 'axe', 'gauntlet', 'infantry'],
+    masterSkill: '戦鬼の一撃',
     growthRates: {
       hp: 25,
       str: 25,
@@ -668,6 +707,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'バトルモンク',
     group: '最上級職',
     usableWeapons: ['gauntlet', 'write_magic', 'infantry'],
+    masterSkill: 'ブロー&ヒール',
     growthRates: {
       hp: 15,
       str: 10,
@@ -684,6 +724,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'マスターアーチ',
     group: '最上級職',
     usableWeapons: ['bow', 'infantry'],
+    masterSkill: 'スカイハンター',
     growthRates: {
       hp: 15,
       str: 5,
@@ -700,6 +741,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ボウナイト',
     group: '最上級職',
     usableWeapons: ['sword', 'bow', 'riding'],
+    masterSkill: 'ハンタークロス',
     growthRates: {
       hp: 10,
       str: 10,
@@ -716,6 +758,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'シャドーシーカー',
     group: '最上級職',
     usableWeapons: ['sword', 'bow', 'infantry'],
+    masterSkill: '落影の刃',
     growthRates: {
       hp: 15,
       str: 5,
@@ -732,6 +775,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ホーリーランサー',
     group: '最上級職',
     usableWeapons: ['spear', 'write_magic', 'infantry'],
+    masterSkill: '不退の構え',
     growthRates: {
       hp: 15,
       str: 15,
@@ -748,6 +792,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'フォートレス',
     group: '最上級職',
     usableWeapons: ['spear', 'axe', 'infantry', 'heavy_armor'],
+    masterSkill: '遮断',
     growthRates: {
       hp: 25,
       str: 20,
@@ -764,6 +809,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'オリハルディア',
     group: '最上級職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding'],
+    masterSkill: '騎士烈槍',
     growthRates: {
       hp: 15,
       str: 15,
@@ -780,6 +826,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'グレートナイト',
     group: '最上級職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding', 'heavy_armor'],
+    masterSkill: '猛盾',
     growthRates: {
       hp: 20,
       str: 20,
@@ -796,6 +843,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: '聖天翼兵',
     group: '最上級職',
     usableWeapons: ['sword', 'spear', 'flying'],
+    masterSkill: '迅雷風烈',
     growthRates: {
       hp: 15,
       str: 5,
@@ -812,6 +860,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ドラゴンマスター',
     group: '最上級職',
     usableWeapons: ['sword', 'spear', 'axe', 'flying'],
+    masterSkill: '襲撃',
     growthRates: {
       hp: 15,
       str: 5,
@@ -828,6 +877,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ドルイド',
     group: '最上級職',
     usableWeapons: ['sword', 'gauntlet', 'black_magic', 'infantry'],
+    masterSkill: '魔防の呪縛',
     growthRates: {
       hp: 10,
       str: -5,
@@ -844,6 +894,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ワイズマン',
     group: '最上級職',
     usableWeapons: ['axe', 'gauntlet', 'write_magic', 'infantry'],
+    masterSkill: '魔力掌握',
     growthRates: {
       hp: 10,
       str: -5,
@@ -860,6 +911,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ヴァルキュリウム',
     group: '最上級職',
     usableWeapons: ['black_magic', 'write_magic', 'riding'],
+    masterSkill: '静心の呪歌',
     growthRates: {
       hp: 10,
       str: 0,
@@ -876,6 +928,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ザ・ブレイド',
     group: '神将職',
     usableWeapons: ['sword', 'spear', 'infantry'],
+    masterSkill: '戦神',
     growthRates: {
       hp: 15,
       str: 10,
@@ -892,6 +945,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ジ・アプサラス',
     group: '神将職',
     usableWeapons: ['sword', 'bow', 'infantry'],
+    masterSkill: '神舞',
     growthRates: {
       hp: 15,
       str: 5,
@@ -908,6 +962,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ジ・エターナル',
     group: '神将職',
     usableWeapons: ['sword', 'axe', 'gauntlet', 'infantry'],
+    masterSkill: '武神',
     growthRates: {
       hp: 30,
       str: 30,
@@ -924,6 +979,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ザ・ゴッドハンド',
     group: '神将職',
     usableWeapons: ['gauntlet', 'write_magic', 'infantry'],
+    masterSkill: '神装',
     growthRates: {
       hp: 15,
       str: 10,
@@ -940,6 +996,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ザ・カラミティ',
     group: '神将職',
     usableWeapons: ['sword', 'bow', 'infantry'],
+    masterSkill: '神命',
     growthRates: {
       hp: 15,
       str: 5,
@@ -956,6 +1013,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ザ・トライデント',
     group: '神将職',
     usableWeapons: ['spear', 'write_magic', 'infantry'],
+    masterSkill: '神壁',
     growthRates: {
       hp: 15,
       str: 15,
@@ -972,6 +1030,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
     name: 'ザ・キャバリアー',
     group: '神将職',
     usableWeapons: ['sword', 'spear', 'axe', 'riding'],
+    masterSkill: '黄金騎走',
     growthRates: {
       hp: 20,
       str: 15,
@@ -995,6 +1054,7 @@ export const CLASS_MASTER: ClassMasterEntry[] = [
       'write_magic',
       'infantry',
     ],
+    masterSkill: '神法',
     growthRates: {
       hp: 10,
       str: -5,

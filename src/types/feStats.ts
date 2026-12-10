@@ -76,6 +76,8 @@ export interface UnitRecord {
   level: number;
   stats: StatBlock;
   skills: Record<WeaponType, SkillRank>;
+  acquiredSkills?: string[]; // 取得済み戦闘スキル
+  equippedSkills?: string[]; // 装備中（アクティブ）戦闘スキル
   levelUpLogs: LevelUpLog[];
   classChangeLogs?: ClassChangeLog[];
   growthRates?: Partial<GrowthRateBlock>;
