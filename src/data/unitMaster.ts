@@ -1,10 +1,21 @@
 import type { GroupedOption } from '@/data/initialRoutes';
 import type { GrowthRateBlock, StatKey } from '@/types/feStats';
 
+export interface UnitLearnableSkill {
+  name: string;
+  condition?: string; // 例: "Lv.5", "Lv.15（強化後）"
+  replaces?: string; // 強化前スキル名（あれば自動置換に利用可能）
+}
+
 export interface UnitMasterEntry {
   name: string;
   group: string;
   defaultClass?: string;
+  personalSkill?: {
+    name: string;
+    description?: string;
+  };
+  learnableSkills?: UnitLearnableSkill[];
   growthRates: GrowthRateBlock;
 }
 
@@ -12,6 +23,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: '救世主',
     group: '救世主軍',
+    personalSkill: {
+      name: '救世の光',
+      description: '周囲2マスにいる敵の「冥府の加護」を無効化する',
+    },
+    learnableSkills: [
+      {
+        name: '烈日の加護',
+        condition: 'Lv.45',
+      },
+      {
+        name: '烈日の加護+',
+        condition: 'Lv.60',
+        replaces: '烈日の加護',
+      },
+    ],
     growthRates: {
       hp: 50,
       str: 45,
@@ -27,6 +53,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'コウカ',
     group: '救世主軍',
+    personalSkill: {
+      name: '朱明',
+      description: '魔法を装備中、命中+10',
+    },
+    learnableSkills: [
+      {
+        name: '魔力増幅',
+        condition: 'Lv.50',
+      },
+      {
+        name: '魔力増幅+',
+        condition: 'Lv.60',
+        replaces: '魔力増幅',
+      },
+    ],
     growthRates: {
       hp: 40,
       str: 30,
@@ -42,6 +83,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'トロイア',
     group: '救世主軍',
+    personalSkill: {
+      name: '雲手',
+      description: '籠手を装備中、命中+10',
+    },
+    learnableSkills: [
+      {
+        name: 'モディファイ',
+        condition: 'Lv.50',
+      },
+      {
+        name: 'モディファイ+',
+        condition: 'Lv.60',
+        replaces: 'モディファイ',
+      },
+    ],
     growthRates: {
       hp: 40,
       str: 45,
@@ -57,6 +113,16 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'カイ',
     group: 'リベイラの風',
+    personalSkill: {
+      name: '活発',
+      description: '移動力+1',
+    },
+    learnableSkills: [
+      {
+        name: '冥炎の主',
+        condition: 'Lv.35',
+      },
+    ],
     growthRates: {
       hp: 45,
       str: 45,
@@ -72,6 +138,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ティアラ',
     group: 'リベイラの風',
+    personalSkill: {
+      name: '軍師の才',
+      description: '味方に使用可能な戦技の射程+1',
+    },
+    learnableSkills: [
+      {
+        name: '軍師の炯眼',
+        condition: 'Lv.20',
+      },
+      {
+        name: '軍師の炯眼+',
+        condition: 'Lv.35',
+        replaces: '軍師の炯眼',
+      },
+    ],
     growthRates: {
       hp: 30,
       str: 25,
@@ -87,6 +168,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ピーテル',
     group: 'リベイラの風',
+    personalSkill: {
+      name: '狙い射ち',
+      description: '弓の戦技を使う時、射程+1',
+    },
+    learnableSkills: [
+      {
+        name: '誤差修正',
+        condition: 'Lv.20',
+      },
+      {
+        name: '誤差修正+',
+        condition: 'Lv.35',
+        replaces: '誤差修正',
+      },
+    ],
     growthRates: {
       hp: 40,
       str: 35,
@@ -102,6 +198,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ウルタンド',
     group: 'リベイラの風',
+    personalSkill: {
+      name: '応急手当',
+      description: '隣接する味方の戦闘後、その味方のHPを小回復する',
+    },
+    learnableSkills: [
+      {
+        name: '無事の祈り',
+        condition: 'Lv.20',
+      },
+      {
+        name: '無事の祈り+',
+        condition: 'Lv.35',
+        replaces: '無事の祈り',
+      },
+    ],
     growthRates: {
       hp: 45,
       str: 40,
@@ -117,6 +228,16 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ディートリヒ',
     group: 'ラミーヌ一家',
+    personalSkill: {
+      name: '殺意',
+      description: '先攻での戦闘時、必殺+5',
+    },
+    learnableSkills: [
+      {
+        name: '獣の衝動',
+        condition: 'Lv.5',
+      },
+    ],
     growthRates: {
       hp: 50,
       str: 45,
@@ -132,6 +253,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ファビオ',
     group: 'ラミーヌ一家',
+    personalSkill: {
+      name: '闇呼び',
+      description: '隣接する敵の必避-5',
+    },
+    learnableSkills: [
+      {
+        name: '闇の秘術',
+        condition: 'Lv.20',
+      },
+      {
+        name: '闇の秘術+',
+        condition: 'Lv.35',
+        replaces: '闇の秘術',
+      },
+    ],
     growthRates: {
       hp: 40,
       str: 25,
@@ -147,6 +283,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'エスメラルダ',
     group: 'ラミーヌ一家',
+    personalSkill: {
+      name: '怪力',
+      description: '自分が装備している武器、装備品の重さを80%に抑える',
+    },
+    learnableSkills: [
+      {
+        name: '槍投げの達人',
+        condition: 'Lv.20',
+      },
+      {
+        name: '槍投げの達人+',
+        condition: 'Lv.35',
+        replaces: '槍投げの達人',
+      },
+    ],
     growthRates: {
       hp: 55,
       str: 55,
@@ -162,6 +313,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ミカエラ',
     group: 'ラミーヌ一家',
+    personalSkill: {
+      name: '歴戦の強者',
+      description: '隣接する敵との戦闘時、命中+10',
+    },
+    learnableSkills: [
+      {
+        name: '鉄血',
+        condition: 'Lv.20',
+      },
+      {
+        name: '鉄血+',
+        condition: 'Lv.35',
+        replaces: '鉄血',
+      },
+    ],
     growthRates: {
       hp: 50,
       str: 45,
@@ -177,6 +343,16 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'セオドラ',
     group: 'メガエラの灯火',
+    personalSkill: {
+      name: '不退の覚悟',
+      description: '攻撃された時、30%で発動受けるダメージを半減する',
+    },
+    learnableSkills: [
+      {
+        name: '直撃',
+        condition: 'Lv.5',
+      },
+    ],
     growthRates: {
       hp: 70,
       str: 50,
@@ -192,6 +368,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ボナパルテ',
     group: 'メガエラの灯火',
+    personalSkill: {
+      name: '入れ知恵',
+      description: '隣接する味方の技+3',
+    },
+    learnableSkills: [
+      {
+        name: '補足説明',
+        condition: 'Lv.20',
+      },
+      {
+        name: '補足説明+',
+        condition: 'Lv.35',
+        replaces: '補足説明',
+      },
+    ],
     growthRates: {
       hp: 35,
       str: 35,
@@ -207,6 +398,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'トビヤス',
     group: 'メガエラの灯火',
+    personalSkill: {
+      name: '大技',
+      description: '戦技での攻撃時、攻撃力+3',
+    },
+    learnableSkills: [
+      {
+        name: '本気の一発',
+        condition: 'Lv.20',
+      },
+      {
+        name: '本気の一発+',
+        condition: 'Lv.35',
+        replaces: '本気の一発',
+      },
+    ],
     growthRates: {
       hp: 55,
       str: 60,
@@ -222,6 +428,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ライサンダー',
     group: 'メガエラの灯火',
+    personalSkill: {
+      name: '疾走攻撃',
+      description: '先攻での戦闘時、回避+15',
+    },
+    learnableSkills: [
+      {
+        name: '加速',
+        condition: 'Lv.20',
+      },
+      {
+        name: '加速+',
+        condition: 'Lv.35',
+        replaces: '加速',
+      },
+    ],
     growthRates: {
       hp: 45,
       str: 40,
@@ -237,6 +458,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'リリアン',
     group: 'メガエラの灯火',
+    personalSkill: {
+      name: '安全策',
+      description: '戦闘時、敵が反撃できないなら、命中+10',
+    },
+    learnableSkills: [
+      {
+        name: 'なんかいい感じ',
+        condition: 'Lv.20',
+      },
+      {
+        name: 'なんかいい感じ+',
+        condition: 'Lv.35',
+        replaces: 'なんかいい感じ',
+      },
+    ],
     growthRates: {
       hp: 35,
       str: 35,
@@ -252,6 +488,16 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'レダ',
     group: '薔薇の嵐',
+    personalSkill: {
+      name: '闇討ち',
+      description: '先攻での戦闘時、5%で発動反撃されなくなる',
+    },
+    learnableSkills: [
+      {
+        name: '即興',
+        condition: 'Lv.35',
+      },
+    ],
     growthRates: {
       hp: 40,
       str: 35,
@@ -267,6 +513,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'バッカニア',
     group: '薔薇の嵐',
+    personalSkill: {
+      name: '守護騎士の務め',
+      description: '攻撃された時、受けるダメージを90%に抑える',
+    },
+    learnableSkills: [
+      {
+        name: '返礼の一撃',
+        condition: 'Lv.20',
+      },
+      {
+        name: '返礼の一撃+',
+        condition: 'Lv.35',
+        replaces: '返礼の一撃',
+      },
+    ],
     growthRates: {
       hp: 50,
       str: 50,
@@ -282,6 +543,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'シロッコ',
     group: '薔薇の嵐',
+    personalSkill: {
+      name: '女神の恩寵',
+      description: '戦闘後、自分のHPを5回復する',
+    },
+    learnableSkills: [
+      {
+        name: '風任せ',
+        condition: 'Lv.20',
+      },
+      {
+        name: '風任せ+',
+        condition: 'Lv.35',
+        replaces: '風任せ',
+      },
+    ],
     growthRates: {
       hp: 40,
       str: 40,
@@ -297,6 +573,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ムウ',
     group: '薔薇の嵐',
+    personalSkill: {
+      name: '成長の兆し',
+      description: 'レベルアップした時、基本能力が成長しやすい',
+    },
+    learnableSkills: [
+      {
+        name: '強戦士の血',
+        condition: 'Lv.20',
+      },
+      {
+        name: '強戦士の血+',
+        condition: 'Lv.35',
+        replaces: '強戦士の血',
+      },
+    ],
     growthRates: {
       hp: 30,
       str: 30,
@@ -312,6 +603,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'オリンピア',
     group: '薔薇の嵐',
+    personalSkill: {
+      name: '負けず嫌い',
+      description: '魔法を装備中、必殺+10',
+    },
+    learnableSkills: [
+      {
+        name: '情動のリザイア',
+        condition: 'Lv.20',
+      },
+      {
+        name: '情動のリザイア+',
+        condition: 'Lv.35',
+        replaces: '情動のリザイア',
+      },
+    ],
     growthRates: {
       hp: 35,
       str: 35,
@@ -327,6 +633,20 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ベルトラン',
     group: '炎の鬣',
+    personalSkill: {
+      name: '鎧葬流',
+      description: '戦闘時、5%で発動攻速に関係なく追撃する',
+    },
+    learnableSkills: [
+      {
+        name: '後の先',
+        condition: 'Lv5',
+      },
+      {
+        name: '先の先',
+        condition: 'Lv35',
+      },
+    ],
     growthRates: {
       hp: 50,
       str: 55,
@@ -342,6 +662,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ゲイツ',
     group: '炎の鬣',
+    personalSkill: {
+      name: '助太刀',
+      description: '隣接する味方の守備+3',
+    },
+    learnableSkills: [
+      {
+        name: '牙閃',
+        condition: 'Lv20',
+      },
+      {
+        name: '牙閃+',
+        condition: 'Lv35',
+        replaces: '牙閃',
+      },
+    ],
     growthRates: {
       hp: 50,
       str: 50,
@@ -357,6 +692,22 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ダンテ',
     group: '炎の鬣',
+    personalSkill: {
+      name: '戦場の作劇',
+      description:
+        '周囲2マスにいる味方の戦闘時、その味方の(魅力÷2)%で発動その味方の必避+10',
+    },
+    learnableSkills: [
+      {
+        name: '追加演出',
+        condition: 'Lv20',
+      },
+      {
+        name: '追加演出+',
+        condition: 'Lv35',
+        replaces: '追加演出',
+      },
+    ],
     growthRates: {
       hp: 30,
       str: 30,
@@ -372,6 +723,21 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
   {
     name: 'ゴライアス',
     group: '炎の鬣',
+    personalSkill: {
+      name: '重量級の戦士',
+      description: '騎兵、飛行の兵種になれない体格+5',
+    },
+    learnableSkills: [
+      {
+        name: '抑えつけ',
+        condition: 'Lv20',
+      },
+      {
+        name: '抑えつけ+',
+        condition: 'Lv35',
+        replaces: '抑えつけ',
+      },
+    ],
     growthRates: {
       hp: 55,
       str: 60,
@@ -382,636 +748,6 @@ export const UNIT_MASTER: UnitMasterEntry[] = [
       res: 20,
       lck: 35,
       cha: 20,
-    },
-  },
-  {
-    name: 'ジェスター',
-    group: '炎の鬣',
-    growthRates: {
-      hp: 40,
-      str: 35,
-      mag: 15,
-      spd: 60,
-      dex: 45,
-      def: 35,
-      res: 25,
-      lck: 40,
-      cha: 40,
-    },
-  },
-  {
-    name: 'タリムーン',
-    group: '月の嘘',
-    growthRates: {
-      hp: 45,
-      str: 40,
-      mag: 45,
-      spd: 40,
-      dex: 45,
-      def: 35,
-      res: 40,
-      lck: 60,
-      cha: 50,
-    },
-  },
-  {
-    name: 'ウーシュラ',
-    group: '月の嘘',
-    growthRates: {
-      hp: 40,
-      str: 35,
-      mag: 35,
-      spd: 50,
-      dex: 50,
-      def: 35,
-      res: 30,
-      lck: 40,
-      cha: 45,
-    },
-  },
-  {
-    name: 'シモン',
-    group: '月の嘘',
-    growthRates: {
-      hp: 50,
-      str: 50,
-      mag: 20,
-      spd: 35,
-      dex: 40,
-      def: 40,
-      res: 25,
-      lck: 50,
-      cha: 35,
-    },
-  },
-  {
-    name: 'ルルディヤー',
-    group: '月の嘘',
-    growthRates: {
-      hp: 40,
-      str: 35,
-      mag: 20,
-      spd: 55,
-      dex: 45,
-      def: 30,
-      res: 20,
-      lck: 30,
-      cha: 30,
-    },
-  },
-  {
-    name: 'フィアナ',
-    group: '月の嘘',
-    growthRates: {
-      hp: 30,
-      str: 35,
-      mag: 55,
-      spd: 30,
-      dex: 40,
-      def: 20,
-      res: 45,
-      lck: 25,
-      cha: 40,
-    },
-  },
-  {
-    name: 'オルヘル',
-    group: 'リナリアの朝露',
-    growthRates: {
-      hp: 30,
-      str: 60,
-      mag: 45,
-      spd: 10,
-      dex: 20,
-      def: 60,
-      res: 60,
-      lck: 20,
-      cha: 60,
-    },
-  },
-  {
-    name: 'ディエゴ',
-    group: 'リナリアの朝露',
-    growthRates: {
-      hp: 45,
-      str: 40,
-      mag: 20,
-      spd: 45,
-      dex: 60,
-      def: 35,
-      res: 20,
-      lck: 35,
-      cha: 30,
-    },
-  },
-  {
-    name: 'ニネ',
-    group: 'リナリアの朝露',
-    growthRates: {
-      hp: 45,
-      str: 45,
-      mag: 35,
-      spd: 35,
-      dex: 45,
-      def: 35,
-      res: 45,
-      lck: 50,
-      cha: 40,
-    },
-  },
-  {
-    name: 'セテス',
-    group: 'リナリアの朝露',
-    growthRates: {
-      hp: 45,
-      str: 45,
-      mag: 30,
-      spd: 40,
-      dex: 45,
-      def: 40,
-      res: 35,
-      lck: 30,
-      cha: 50,
-    },
-  },
-  {
-    name: 'ロレッタ',
-    group: 'リナリアの朝露',
-    growthRates: {
-      hp: 35,
-      str: 35,
-      mag: 35,
-      spd: 55,
-      dex: 40,
-      def: 30,
-      res: 40,
-      lck: 30,
-      cha: 30,
-    },
-  },
-  {
-    name: 'アナトリア',
-    group: '白鴉の花嫁団',
-    growthRates: {
-      hp: 40,
-      str: 35,
-      mag: 50,
-      spd: 50,
-      dex: 45,
-      def: 35,
-      res: 40,
-      lck: 40,
-      cha: 50,
-    },
-  },
-  {
-    name: 'サラン',
-    group: '白鴉の花嫁団',
-    growthRates: {
-      hp: 35,
-      str: 30,
-      mag: 45,
-      spd: 35,
-      dex: 50,
-      def: 30,
-      res: 45,
-      lck: 35,
-      cha: 40,
-    },
-  },
-  {
-    name: 'ダイトウ',
-    group: '白鴉の花嫁団',
-    growthRates: {
-      hp: 50,
-      str: 55,
-      mag: 20,
-      spd: 30,
-      dex: 35,
-      def: 45,
-      res: 20,
-      lck: 25,
-      cha: 30,
-    },
-  },
-  {
-    name: 'ナジャ',
-    group: '白鴉の花嫁団',
-    growthRates: {
-      hp: 45,
-      str: 45,
-      mag: 25,
-      spd: 45,
-      dex: 50,
-      def: 35,
-      res: 25,
-      lck: 30,
-      cha: 25,
-    },
-  },
-  {
-    name: 'ハルヴィン',
-    group: '白鴉の花嫁団',
-    growthRates: {
-      hp: 35,
-      str: 35,
-      mag: 30,
-      spd: 45,
-      dex: 60,
-      def: 30,
-      res: 25,
-      lck: 40,
-      cha: 35,
-    },
-  },
-  {
-    name: 'グザラン',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 45,
-      str: 45,
-      mag: 20,
-      spd: 50,
-      dex: 45,
-      def: 35,
-      res: 20,
-      lck: 45,
-      cha: 30,
-    },
-  },
-  {
-    name: 'ヨーカイ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 50,
-      str: 35,
-      mag: 40,
-      spd: 35,
-      dex: 35,
-      def: 30,
-      res: 40,
-      lck: 40,
-      cha: 25,
-    },
-  },
-  {
-    name: 'ソフィア',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 35,
-      str: 30,
-      mag: 45,
-      spd: 30,
-      dex: 40,
-      def: 25,
-      res: 40,
-      lck: 30,
-      cha: 40,
-    },
-  },
-  {
-    name: 'カターニャ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 35,
-      str: 35,
-      mag: 35,
-      spd: 55,
-      dex: 50,
-      def: 30,
-      res: 35,
-      lck: 40,
-      cha: 45,
-    },
-  },
-  {
-    name: 'マジーデ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 65,
-      str: 50,
-      mag: 15,
-      spd: 20,
-      dex: 30,
-      def: 40,
-      res: 10,
-      lck: 25,
-      cha: 5,
-    },
-  },
-  {
-    name: 'ノクチュラ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 50,
-      str: 45,
-      mag: 20,
-      spd: 45,
-      dex: 40,
-      def: 40,
-      res: 20,
-      lck: 35,
-      cha: 30,
-    },
-  },
-  {
-    name: 'ヌディーヌ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 45,
-      str: 40,
-      mag: 30,
-      spd: 45,
-      dex: 40,
-      def: 30,
-      res: 25,
-      lck: 35,
-      cha: 35,
-    },
-  },
-  {
-    name: 'イオ(ファイアーエムブレム 万紫千紅)',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 45,
-      str: 40,
-      mag: 25,
-      spd: 35,
-      dex: 45,
-      def: 40,
-      res: 25,
-      lck: 35,
-      cha: 35,
-    },
-  },
-  {
-    name: 'ザーコネ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 40,
-      str: 30,
-      mag: 20,
-      spd: 35,
-      dex: 60,
-      def: 30,
-      res: 25,
-      lck: 30,
-      cha: 15,
-    },
-  },
-  {
-    name: 'ベンディッツ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 50,
-      str: 35,
-      mag: 20,
-      spd: 35,
-      dex: 50,
-      def: 35,
-      res: 25,
-      lck: 30,
-      cha: 35,
-    },
-  },
-  {
-    name: 'ジャスミン',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 50,
-      str: 40,
-      mag: 20,
-      spd: 30,
-      dex: 45,
-      def: 45,
-      res: 25,
-      lck: 40,
-      cha: 45,
-    },
-  },
-  {
-    name: 'キロイカ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 55,
-      str: 40,
-      mag: 15,
-      spd: 55,
-      dex: 50,
-      def: 30,
-      res: 15,
-      lck: 30,
-      cha: 25,
-    },
-  },
-  {
-    name: 'アレキサンドラ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 30,
-      str: 35,
-      mag: 35,
-      spd: 55,
-      dex: 45,
-      def: 30,
-      res: 40,
-      lck: 50,
-      cha: 50,
-    },
-  },
-  {
-    name: 'ヌッツォ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 50,
-      str: 50,
-      mag: 15,
-      spd: 55,
-      dex: 45,
-      def: 20,
-      res: 15,
-      lck: 25,
-      cha: 35,
-    },
-  },
-  {
-    name: 'イニオニ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 40,
-      str: 50,
-      mag: 20,
-      spd: 35,
-      dex: 40,
-      def: 40,
-      res: 30,
-      lck: 40,
-      cha: 30,
-    },
-  },
-  {
-    name: 'ペペ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 30,
-      str: 30,
-      mag: 25,
-      spd: 60,
-      dex: 45,
-      def: 30,
-      res: 30,
-      lck: 45,
-      cha: 30,
-    },
-  },
-  {
-    name: 'キリーク・アバンシオ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 45,
-      str: 50,
-      mag: 15,
-      spd: 60,
-      dex: 50,
-      def: 35,
-      res: 20,
-      lck: 30,
-      cha: 35,
-    },
-  },
-  {
-    name: 'ネイサン・バカウディ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 55,
-      str: 60,
-      mag: 15,
-      spd: 25,
-      dex: 60,
-      def: 45,
-      res: 15,
-      lck: 25,
-      cha: 30,
-    },
-  },
-  {
-    name: 'セントリオン',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 45,
-      str: 45,
-      mag: 25,
-      spd: 40,
-      dex: 50,
-      def: 50,
-      res: 30,
-      lck: 30,
-      cha: 30,
-    },
-  },
-  {
-    name: 'アスワン・ハスドルバル・アラゴン',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 40,
-      str: 35,
-      mag: 10,
-      spd: 40,
-      dex: 50,
-      def: 30,
-      res: 15,
-      lck: 30,
-      cha: 20,
-    },
-  },
-  {
-    name: 'タホウニア',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 65,
-      str: 50,
-      mag: 5,
-      spd: 20,
-      dex: 40,
-      def: 45,
-      res: 35,
-      lck: 20,
-      cha: 40,
-    },
-  },
-  {
-    name: 'クラプカ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 40,
-      str: 40,
-      mag: 10,
-      spd: 25,
-      dex: 45,
-      def: 50,
-      res: 15,
-      lck: 25,
-      cha: 35,
-    },
-  },
-  {
-    name: 'アンナ',
-    group: '無所属/その他',
-    growthRates: {
-      hp: 35,
-      str: 35,
-      mag: 35,
-      spd: 40,
-      dex: 40,
-      def: 30,
-      res: 35,
-      lck: 50,
-      cha: 35,
-    },
-  },
-  {
-    name: 'アウロラ ',
-    group: '神位',
-    growthRates: {
-      hp: 35,
-      str: 40,
-      mag: 20,
-      spd: 35,
-      dex: 35,
-      def: 35,
-      res: 35,
-      lck: 30,
-      cha: 20,
-    },
-  },
-  {
-    name: 'ジュラ ',
-    group: '神位',
-    growthRates: {
-      hp: 0,
-      str: 0,
-      mag: 0,
-      spd: 0,
-      dex: 0,
-      def: 0,
-      res: 0,
-      lck: 0,
-      cha: 0,
-    },
-  },
-  {
-    name: 'スミルノス',
-    group: '神位',
-    growthRates: {
-      hp: 0,
-      str: 0,
-      mag: 0,
-      spd: 0,
-      dex: 0,
-      def: 0,
-      res: 0,
-      lck: 0,
-      cha: 0,
     },
   },
 ];

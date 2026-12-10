@@ -1,8 +1,11 @@
 import AddIcon from '@mui/icons-material/Add';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUnchecked';
 import RemoveIcon from '@mui/icons-material/Remove';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
@@ -39,11 +42,11 @@ import {
 import type { GroupedOption } from '@/data/initialRoutes';
 import {
   DEFAULT_SKILLS,
+  DRAWER_STAT_LABELS,
   getEffectiveGrowthRates,
   getEffectiveMountGrowthRates,
   normalizeGrowthRates,
   SKILL_RANKS,
-  DRAWER_STAT_LABELS,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
 import {
@@ -51,6 +54,10 @@ import {
   MOUNT_NAME_OPTIONS,
   type MountCategory,
 } from '@/data/mountMaster';
+import {
+  buildAvailableSkillOptions,
+  type SkillOption,
+} from '@/data/skillMaster';
 import { findUnitMaster, UNIT_NAME_OPTIONS } from '@/data/unitMaster';
 import type {
   ClassChangeLog,
@@ -85,6 +92,7 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
   const [classInputValue, setClassInputValue] = useState<string>(
     draft?.className || '',
   );
+  const [skillInputValue, setSkillInputValue] = useState<string>('');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -380,6 +388,85 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
     const updated: UnitRecord = {
       ...draft,
       mountedAnimal: nextMount || undefined,
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const MAX_EQUIPPED_SKILLS = 5; // 装備枠の上限（不要なら制限なしにも変更可）
+
+  const handleAddAcquiredSkill = (rawSkillName: string) => {
+    const trimmed = rawSkillName.trim();
+    if (!trimmed) return;
+
+    const currentAcquired = draft.acquiredSkills ?? [];
+    const currentEquipped = draft.equippedSkills ?? [];
+
+    // ユニットマスタに「強化前スキルの置換設定」があれば自動で差し替え
+    const unitMaster = findUnitMaster(draft.name);
+    const matchedLearn = unitMaster?.learnableSkills?.find(
+      (s) => s.name === trimmed,
+    );
+    const replacedSkill = matchedLearn?.replaces;
+
+    const filteredAcquired = replacedSkill
+      ? currentAcquired.filter((s) => s !== replacedSkill)
+      : currentAcquired;
+
+    if (filteredAcquired.includes(trimmed)) return;
+
+    const nextAcquired = [...filteredAcquired, trimmed];
+
+    // 置換対象が装備中だった場合はそのまま装備状態を引き継ぐ／空き枠があれば自動装備
+    let nextEquipped = replacedSkill
+      ? currentEquipped.map((s) => (s === replacedSkill ? trimmed : s))
+      : [...currentEquipped];
+
+    if (
+      !nextEquipped.includes(trimmed) &&
+      nextEquipped.length < MAX_EQUIPPED_SKILLS
+    ) {
+      nextEquipped = [...nextEquipped, trimmed];
+    }
+
+    const updated: UnitRecord = {
+      ...draft,
+      acquiredSkills: nextAcquired,
+      equippedSkills: nextEquipped,
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleToggleEquipSkill = (skillName: string) => {
+    const currentEquipped = draft.equippedSkills ?? [];
+    const isEquipped = currentEquipped.includes(skillName);
+
+    let nextEquipped: string[];
+    if (isEquipped) {
+      nextEquipped = currentEquipped.filter((s) => s !== skillName);
+    } else {
+      if (currentEquipped.length >= MAX_EQUIPPED_SKILLS) return;
+      nextEquipped = [...currentEquipped, skillName];
+    }
+
+    const updated: UnitRecord = {
+      ...draft,
+      equippedSkills: nextEquipped,
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleRemoveAcquiredSkill = (skillName: string) => {
+    const updated: UnitRecord = {
+      ...draft,
+      acquiredSkills: (draft.acquiredSkills ?? []).filter(
+        (s) => s !== skillName,
+      ),
+      equippedSkills: (draft.equippedSkills ?? []).filter(
+        (s) => s !== skillName,
+      ),
     };
     setDraft(updated);
     onSave(updated);
@@ -1039,6 +1126,307 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
           </AccordionDetails>
         </Accordion>
 
+        {/* 戦闘スキル（個人スキル・取得済み・装備切り替え） */}
+        <Accordion
+          defaultExpanded={false}
+          disableGutters
+          variant="outlined"
+          sx={{ mb: 1.5 }}
+        >
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                戦闘スキル
+              </Typography>
+              <Chip
+                label={`装備 ${(draft.equippedSkills ?? []).length} / ${MAX_EQUIPPED_SKILLS}`}
+                size="small"
+                color="primary"
+                variant="outlined"
+                sx={{ height: 20, fontSize: '0.7rem', fontWeight: 'bold' }}
+              />
+            </Stack>
+          </AccordionSummary>
+          <AccordionDetails>
+            {(() => {
+              const unitMaster = findUnitMaster(draft.name);
+              const skillOptions = buildAvailableSkillOptions(
+                draft.name,
+                draft.className,
+              );
+              const acquired = draft.acquiredSkills ?? [];
+              const equipped = draft.equippedSkills ?? [];
+
+              return (
+                <Stack spacing={2}>
+                  {/* 個人スキル */}
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      p: 1.25,
+                      bgcolor: 'action.hover',
+                      borderColor: 'secondary.main',
+                    }}
+                  >
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      sx={{ alignItems: 'center', mb: 0.25 }}
+                    >
+                      <AutoAwesomeIcon fontSize="small" color="secondary" />
+                      <Typography
+                        variant="caption"
+                        color="secondary.main"
+                        sx={{ fontWeight: 'bold' }}
+                      >
+                        個人スキル
+                      </Typography>
+                    </Stack>
+                    <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+                      {unitMaster?.personalSkill?.name ??
+                        '未登録（マスタ未設定）'}
+                    </Typography>
+                    {unitMaster?.personalSkill?.description && (
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{ display: 'block', mt: 0.25 }}
+                      >
+                        {unitMaster.personalSkill.description}
+                      </Typography>
+                    )}
+                  </Paper>
+
+                  {/* 取得済みスキルの追加 */}
+                  <Box>
+                    <Autocomplete<SkillOption, false, false, true>
+                      freeSolo
+                      size="small"
+                      options={skillOptions}
+                      groupBy={(option) =>
+                        typeof option === 'string' ? '自由入力' : option.group
+                      }
+                      getOptionLabel={(option) =>
+                        typeof option === 'string' ? option : option.label
+                      }
+                      value={null}
+                      inputValue={skillInputValue}
+                      onInputChange={(_, newInputValue) => {
+                        setSkillInputValue(newInputValue);
+                      }}
+                      onChange={(_, newValue) => {
+                        if (!newValue) return;
+                        const skillName =
+                          typeof newValue === 'string'
+                            ? newValue
+                            : newValue.label;
+                        handleAddAcquiredSkill(skillName);
+                        setSkillInputValue('');
+                      }}
+                      renderOption={(props, option) => {
+                        const { key, ...rest } = props;
+                        const alreadyHas = acquired.includes(option.label);
+                        return (
+                          <li key={key} {...rest}>
+                            <Stack
+                              direction="row"
+                              sx={{
+                                width: '100%',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                              }}
+                            >
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  color: alreadyHas
+                                    ? 'text.disabled'
+                                    : 'text.primary',
+                                }}
+                              >
+                                {option.label}
+                              </Typography>
+                              <Stack direction="row" spacing={0.5}>
+                                {option.condition && (
+                                  <Chip
+                                    label={option.condition}
+                                    size="small"
+                                    variant="outlined"
+                                    sx={{ height: 18, fontSize: '0.65rem' }}
+                                  />
+                                )}
+                                {alreadyHas && (
+                                  <Chip
+                                    label="取得済"
+                                    size="small"
+                                    sx={{ height: 18, fontSize: '0.65rem' }}
+                                  />
+                                )}
+                              </Stack>
+                            </Stack>
+                          </li>
+                        );
+                      }}
+                      renderInput={(params) => (
+                        <TextField
+                          {...params}
+                          label="取得済みスキルを追加（選択または自由入力）"
+                          placeholder="ユニット固有・兵種マスター・技能スキル..."
+                          onKeyDown={(e) => {
+                            if (
+                              e.key === 'Enter' &&
+                              skillInputValue.trim() !== ''
+                            ) {
+                              e.preventDefault();
+                              handleAddAcquiredSkill(skillInputValue);
+                              setSkillInputValue('');
+                            }
+                          }}
+                        />
+                      )}
+                    />
+                  </Box>
+
+                  {/* 装備中（アクティブ）スキル一覧 */}
+                  <Box>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ fontWeight: 'bold', display: 'block', mb: 0.75 }}
+                    >
+                      装備中スキル（タップで解除 / 最大{MAX_EQUIPPED_SKILLS}枠）
+                    </Typography>
+                    {equipped.length === 0 ? (
+                      <Typography variant="caption" color="text.secondary">
+                        装備中のスキルはありません
+                      </Typography>
+                    ) : (
+                      <Stack
+                        direction="row"
+                        spacing={0.75}
+                        sx={{ flexWrap: 'wrap' }}
+                        useFlexGap
+                      >
+                        {equipped.map((skillName) => (
+                          <Chip
+                            key={skillName}
+                            icon={<CheckCircleIcon />}
+                            label={skillName}
+                            color="primary"
+                            size="small"
+                            onClick={() => handleToggleEquipSkill(skillName)}
+                            sx={{ fontWeight: 'bold' }}
+                          />
+                        ))}
+                      </Stack>
+                    )}
+                  </Box>
+
+                  {/* 取得済みスキルストック一覧（装備切り替え・削除） */}
+                  <Box>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ fontWeight: 'bold', display: 'block', mb: 0.75 }}
+                    >
+                      取得済みスキル一覧（タップで装備切替）
+                    </Typography>
+                    {acquired.length === 0 ? (
+                      <Typography variant="caption" color="text.secondary">
+                        上の入力欄から取得したスキルを追加してください
+                      </Typography>
+                    ) : (
+                      <Stack spacing={0.75}>
+                        {acquired.map((skillName) => {
+                          const isEquipped = equipped.includes(skillName);
+                          const equipFull =
+                            !isEquipped &&
+                            equipped.length >= MAX_EQUIPPED_SKILLS;
+
+                          return (
+                            <Paper
+                              key={skillName}
+                              variant="outlined"
+                              sx={{
+                                px: 1.25,
+                                py: 0.5,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                borderColor: isEquipped
+                                  ? 'primary.main'
+                                  : 'divider',
+                                bgcolor: isEquipped
+                                  ? 'primary.50'
+                                  : 'background.paper',
+                              }}
+                            >
+                              <Stack
+                                direction="row"
+                                spacing={1}
+                                onClick={() => {
+                                  if (!equipFull) {
+                                    handleToggleEquipSkill(skillName);
+                                  }
+                                }}
+                                sx={{
+                                  alignItems: 'center',
+                                  flex: 1,
+                                  cursor: equipFull ? 'not-allowed' : 'pointer',
+                                  opacity: equipFull ? 0.6 : 1,
+                                }}
+                              >
+                                {isEquipped ? (
+                                  <CheckCircleIcon
+                                    fontSize="small"
+                                    color="primary"
+                                  />
+                                ) : (
+                                  <RadioButtonUncheckedIcon
+                                    fontSize="small"
+                                    color="action"
+                                  />
+                                )}
+                                <Typography
+                                  variant="body2"
+                                  sx={{
+                                    fontWeight: isEquipped ? 'bold' : 'normal',
+                                  }}
+                                >
+                                  {skillName}
+                                </Typography>
+                                {isEquipped && (
+                                  <Chip
+                                    label="装備中"
+                                    size="small"
+                                    color="primary"
+                                    sx={{ height: 18, fontSize: '0.65rem' }}
+                                  />
+                                )}
+                              </Stack>
+
+                              <IconButton
+                                size="small"
+                                aria-label={`${skillName}を取得済みから削除`}
+                                onClick={() =>
+                                  handleRemoveAcquiredSkill(skillName)
+                                }
+                                sx={{ p: 0.25 }}
+                              >
+                                <DeleteOutlineIcon fontSize="small" />
+                              </IconButton>
+                            </Paper>
+                          );
+                        })}
+                      </Stack>
+                    )}
+                  </Box>
+                </Stack>
+              );
+            })()}
+          </AccordionDetails>
+        </Accordion>
+
         {/* 育成メモ */}
         <Accordion
           defaultExpanded={false}
@@ -1130,7 +1518,10 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                         Object.entries(log.gains) as [StatKey, number][]
                       ).filter(([, val]) => val && val > 0);
                       const statLabelMap = Object.fromEntries(
-                        DRAWER_STAT_LABELS.map(({ key, label }) => [key, label]),
+                        DRAWER_STAT_LABELS.map(({ key, label }) => [
+                          key,
+                          label,
+                        ]),
                       );
 
                       return (
