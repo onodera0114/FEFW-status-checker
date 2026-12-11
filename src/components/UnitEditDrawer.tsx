@@ -1,5 +1,6 @@
 import AddIcon from '@mui/icons-material/Add';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import BloodtypeIcon from '@mui/icons-material/Bloodtype';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
@@ -50,6 +51,7 @@ import {
   SKILL_RANKS,
   WEAPON_TYPES,
 } from '@/data/initialRoutes';
+import { getMagicOptionsBySchool, type MagicSchool } from '@/data/magicMaster';
 import {
   findMountMaster,
   MOUNT_NAME_OPTIONS,
@@ -98,6 +100,8 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
     draft?.className || '',
   );
   const [skillInputValue, setSkillInputValue] = useState<string>('');
+  const [blackMagicInput, setBlackMagicInput] = useState<string>('');
+  const [whiteMagicInput, setWhiteMagicInput] = useState<string>('');
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
@@ -472,6 +476,37 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
       equippedSkills: (draft.equippedSkills ?? []).filter(
         (s) => s !== skillName,
       ),
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleAddMagic = (school: MagicSchool, rawName: string) => {
+    const trimmed = rawName.trim();
+    if (!trimmed) return;
+
+    const currentList = draft.magics?.[school] ?? [];
+    if (currentList.includes(trimmed)) return;
+
+    const updated: UnitRecord = {
+      ...draft,
+      magics: {
+        ...draft.magics,
+        [school]: [...currentList, trimmed],
+      },
+    };
+    setDraft(updated);
+    onSave(updated);
+  };
+
+  const handleRemoveMagic = (school: MagicSchool, magicName: string) => {
+    const currentList = draft.magics?.[school] ?? [];
+    const updated: UnitRecord = {
+      ...draft,
+      magics: {
+        ...draft.magics,
+        [school]: currentList.filter((item) => item !== magicName),
+      },
     };
     setDraft(updated);
     onSave(updated);
@@ -1490,6 +1525,188 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
                 </Stack>
               );
             })()}
+          </AccordionDetails>
+        </Accordion>
+
+        {/* 魔法（黒魔法・白魔法） */}
+        <Accordion
+          defaultExpanded={false}
+          disableGutters
+          variant="outlined"
+          sx={{ mb: 1.5 }}
+        >
+          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <AutoFixHighIcon fontSize="small" color="secondary" />
+              <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
+                魔法（黒・白）
+              </Typography>
+              <Chip
+                label={`黒 ${(draft.magics?.black_magic ?? []).length} / 白 ${(draft.magics?.white_magic ?? []).length}`}
+                size="small"
+                variant="outlined"
+                sx={{ height: 20, fontSize: '0.7rem' }}
+              />
+            </Stack>
+          </AccordionSummary>
+          <AccordionDetails>
+            <Stack spacing={2.5}>
+              {/* 黒魔法 */}
+              <Box>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontWeight: 'bold', display: 'block', mb: 0.75 }}
+                >
+                  黒魔法
+                </Typography>
+                <Autocomplete<GroupedOption, false, false, true>
+                  freeSolo
+                  fullWidth
+                  size="small"
+                  options={getMagicOptionsBySchool('black_magic')}
+                  groupBy={(option) =>
+                    typeof option === 'string' ? '自由入力' : option.group
+                  }
+                  getOptionLabel={(option) =>
+                    typeof option === 'string' ? option : option.label
+                  }
+                  value={null}
+                  inputValue={blackMagicInput}
+                  onInputChange={(_, newInputValue) => {
+                    setBlackMagicInput(newInputValue);
+                  }}
+                  onChange={(_, newValue) => {
+                    if (!newValue) return;
+                    const name =
+                      typeof newValue === 'string' ? newValue : newValue.label;
+                    handleAddMagic('black_magic', name);
+                    setBlackMagicInput('');
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="黒魔法を追加"
+                      placeholder="選択または入力して追加"
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === 'Enter' &&
+                          blackMagicInput.trim() !== ''
+                        ) {
+                          e.preventDefault();
+                          handleAddMagic('black_magic', blackMagicInput);
+                          setBlackMagicInput('');
+                        }
+                      }}
+                    />
+                  )}
+                />
+                <Stack
+                  direction="row"
+                  spacing={0.75}
+                  sx={{ flexWrap: 'wrap', mt: 1 }}
+                  useFlexGap
+                >
+                  {(draft.magics?.black_magic ?? []).length === 0 ? (
+                    <Typography variant="caption" color="text.secondary">
+                      登録なし
+                    </Typography>
+                  ) : (
+                    (draft.magics?.black_magic ?? []).map((magicName) => (
+                      <Chip
+                        key={magicName}
+                        label={magicName}
+                        size="small"
+                        color="secondary"
+                        variant="outlined"
+                        onDelete={() =>
+                          handleRemoveMagic('black_magic', magicName)
+                        }
+                      />
+                    ))
+                  )}
+                </Stack>
+              </Box>
+
+              <Divider />
+
+              {/* 白魔法 */}
+              <Box>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontWeight: 'bold', display: 'block', mb: 0.75 }}
+                >
+                  白魔法
+                </Typography>
+                <Autocomplete<GroupedOption, false, false, true>
+                  freeSolo
+                  fullWidth
+                  size="small"
+                  options={getMagicOptionsBySchool('white_magic')}
+                  groupBy={(option) =>
+                    typeof option === 'string' ? '自由入力' : option.group
+                  }
+                  getOptionLabel={(option) =>
+                    typeof option === 'string' ? option : option.label
+                  }
+                  value={null}
+                  inputValue={whiteMagicInput}
+                  onInputChange={(_, newInputValue) => {
+                    setWhiteMagicInput(newInputValue);
+                  }}
+                  onChange={(_, newValue) => {
+                    if (!newValue) return;
+                    const name =
+                      typeof newValue === 'string' ? newValue : newValue.label;
+                    handleAddMagic('white_magic', name);
+                    setWhiteMagicInput('');
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="白魔法を追加"
+                      placeholder="選択または入力して追加"
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === 'Enter' &&
+                          whiteMagicInput.trim() !== ''
+                        ) {
+                          e.preventDefault();
+                          handleAddMagic('white_magic', whiteMagicInput);
+                          setWhiteMagicInput('');
+                        }
+                      }}
+                    />
+                  )}
+                />
+                <Stack
+                  direction="row"
+                  spacing={0.75}
+                  sx={{ flexWrap: 'wrap', mt: 1 }}
+                  useFlexGap
+                >
+                  {(draft.magics?.white_magic ?? []).length === 0 ? (
+                    <Typography variant="caption" color="text.secondary">
+                      登録なし
+                    </Typography>
+                  ) : (
+                    (draft.magics?.white_magic ?? []).map((magicName) => (
+                      <Chip
+                        key={magicName}
+                        label={magicName}
+                        size="small"
+                        color="info"
+                        variant="outlined"
+                        onDelete={() =>
+                          handleRemoveMagic('white_magic', magicName)
+                        }
+                      />
+                    ))
+                  )}
+                </Stack>
+              </Box>
+            </Stack>
           </AccordionDetails>
         </Accordion>
 
