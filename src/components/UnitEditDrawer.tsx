@@ -1,5 +1,6 @@
 import AddIcon from '@mui/icons-material/Add';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import BloodtypeIcon from '@mui/icons-material/Bloodtype';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined';
@@ -58,7 +59,11 @@ import {
   buildAvailableSkillOptions,
   type SkillOption,
 } from '@/data/skillMaster';
-import { findUnitMaster, UNIT_NAME_OPTIONS } from '@/data/unitMaster';
+import {
+  findUnitMaster,
+  getUnitBloodmarks,
+  UNIT_NAME_OPTIONS,
+} from '@/data/unitMaster';
 import type {
   ClassChangeLog,
   LevelUpLog,
@@ -559,6 +564,67 @@ export const UnitEditDrawer: React.FC<UnitEditDrawerProps> = ({
               <TextField {...params} label="ユニット名" />
             )}
           />
+
+          {/* 血印（Bloodmark）複数対応表示 */}
+          {(() => {
+            const bloodmarks = getUnitBloodmarks(draft.name);
+            if (bloodmarks.length === 0) return null;
+
+            return (
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: 1.25,
+                  bgcolor: 'action.hover',
+                  borderColor: 'error.main',
+                }}
+              >
+                <Stack
+                  direction="row"
+                  spacing={0.75}
+                  sx={{ alignItems: 'center', mb: 0.75 }}
+                >
+                  <BloodtypeIcon fontSize="small" color="error" />
+                  <Typography
+                    variant="caption"
+                    color="error.main"
+                    sx={{ fontWeight: 'bold' }}
+                  >
+                    血印（{bloodmarks.length}個所持）
+                  </Typography>
+                </Stack>
+
+                <Stack spacing={0.75}>
+                  {bloodmarks.map((bm) => {
+                    const isMajor = bm.name.includes('大血印');
+                    return (
+                      <Box
+                        key={bm.name}
+                        sx={{
+                          pl: 1,
+                          borderLeft: 2,
+                          borderColor: isMajor ? 'error.main' : 'warning.main',
+                        }}
+                      >
+                        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+                          {bm.name}
+                        </Typography>
+                        {bm.description && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block', mt: 0.25 }}
+                          >
+                            {bm.description}
+                          </Typography>
+                        )}
+                      </Box>
+                    );
+                  })}
+                </Stack>
+              </Paper>
+            );
+          })()}
 
           {/* 2段目: 兵種 & 騎乗動物（スマホは1列ずつ縦並び、PCは横2列） */}
           <Grid container spacing={1.5}>
