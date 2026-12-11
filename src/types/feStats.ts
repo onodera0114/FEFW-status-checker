@@ -68,6 +68,11 @@ export interface ClassChangeLog {
   timestamp: string;
 }
 
+export interface UnitMagicList {
+  black_magic?: string[]; // 習得・所持している黒魔法
+  white_magic?: string[]; // 習得・所持している白魔法
+}
+
 export interface UnitRecord {
   unitId: string;
   name: string;
@@ -76,6 +81,9 @@ export interface UnitRecord {
   level: number;
   stats: StatBlock;
   skills: Record<WeaponType, SkillRank>;
+  acquiredSkills?: string[]; // 取得済み戦闘スキル
+  equippedSkills?: string[]; // 装備中（アクティブ）戦闘スキル
+  magics?: UnitMagicList; // 白・黒魔法
   levelUpLogs: LevelUpLog[];
   classChangeLogs?: ClassChangeLog[];
   growthRates?: Partial<GrowthRateBlock>;

@@ -15,6 +15,7 @@ import type {
   WeaponType,
 } from '@/types/feStats';
 
+/** 一覧表示・成長率など全体共通のステータス順（従来の順番を維持） */
 export const STAT_LABELS: { key: StatKey; label: string }[] = [
   { key: 'hp', label: 'HP' },
   { key: 'str', label: '力' },
@@ -24,6 +25,19 @@ export const STAT_LABELS: { key: StatKey; label: string }[] = [
   { key: 'def', label: '守備' },
   { key: 'res', label: '魔防' },
   { key: 'lck', label: '幸運' },
+  { key: 'cha', label: '魅力' },
+];
+
+/** 編集ドロワー内のボタン・微調整用（ゲーム内ステータス画面準拠） */
+export const DRAWER_STAT_LABELS: { key: StatKey; label: string }[] = [
+  { key: 'hp', label: 'HP' },
+  { key: 'str', label: '力' },
+  { key: 'def', label: '守備' },
+  { key: 'mag', label: '魔力' },
+  { key: 'res', label: '魔防' },
+  { key: 'spd', label: '速さ' },
+  { key: 'lck', label: '幸運' },
+  { key: 'dex', label: '技' },
   { key: 'cha', label: '魅力' },
 ];
 
